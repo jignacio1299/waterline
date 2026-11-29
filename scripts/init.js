@@ -56,6 +56,8 @@ function loadSprites() {
   
   // Environment
   loadSprite("cactus", "assets/sprites/environment/cactus.jpg");
+  loadSprite("campfire", "assets/sprites/environment/campfire.png");
+  loadSprite("tent", "assets/sprites/environment/tent.png");
   loadSprite("town", "assets/sprites/environment/town.png");
   loadSprite("camp", "assets/sprites/environment/camp.png");
   

@@ -1,5 +1,5 @@
 import { Enemy } from "../classes/enemy.js";
-import { Turret } from "../classes/turret.js";
+import { TurretA, TurretB, TurretC } from "../classes/turrets/turret.js";
 
 
 export function make() {
@@ -61,7 +61,7 @@ function makePlayer(playerData) {
   });
   
   onButtonPress("placeTurret", () => {
-    const newTurret = new Turret();
+    const newTurret = new TurretA();
     newTurret.place(player.pos.x, player.pos.y)
   });
   

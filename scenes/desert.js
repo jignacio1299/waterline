@@ -11,6 +11,7 @@ export function make() {
       "sceneName"
     ]);
     
+    // TOWN
     const town1 = add([
       rect(150, 150, { radius: 16 }),
       pos(160, 300),
@@ -19,7 +20,7 @@ export function make() {
       anchor("center"),
       z(1),
       "town1"
-    ])
+    ]);
     
     town1.add([
       pos(0, 0),
@@ -29,7 +30,9 @@ export function make() {
         align: "center"
       }),
       anchor("center")
-    ])
+    ]);
+    
+    // ARENA
     const arena = add([
       rect(150, 150, { radius: 16 }),
       pos(460, 700),
@@ -48,6 +51,28 @@ export function make() {
       }),
       anchor("center")
     ])
+    
+    // CAMP
+    
+    const camp = add([
+      rect(150, 150, { radius: 16 }),
+      pos(1160, 350),
+      color(rgb(120, 120, 120)),
+      area(),
+      anchor("center"),
+      z(1),
+      "camp"
+    ]);
+    camp.add([
+      pos(0, 0),
+      z(0),
+      text("Camp", {
+        size: 35,
+        align: "center"
+      }),
+      anchor("center")
+    ])
+    
     for(let i = 0; i < 30; i++) {
       makeCactus();
     
@@ -68,6 +93,7 @@ function makePlayer(playerData) {
   player.scale = vec2(0.15);
   
   const SPEED = 300;
+  // CONTROLS
   onButtonDown("moveUp", () => {
     player.move(0, -SPEED);
   });
@@ -88,13 +114,7 @@ function makePlayer(playerData) {
     player.move(value.scale(SPEED));
   });
 
-  
-  
-  // player.onCollide("town1", () => {
-    
-    
-  // });
-  
+  // COLLISIONS
   onCollide("player", "town1", () => {
     playerData.spawnPos = vec2(width() / 2, height() - 200);
     go("town", playerData);
@@ -103,6 +123,11 @@ function makePlayer(playerData) {
   player.onCollide("arena", () => {
     playerData.spawnPos = vec2(width() / 2, height() / 2);
     go("arena", playerData);
+  });
+  
+  player.onCollide("camp", () => {
+    playerData.spawnPos = vec2(width() / 2, 300);
+    go("camp", playerData);
   });
   
   return player;
