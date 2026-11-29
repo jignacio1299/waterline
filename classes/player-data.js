@@ -1,21 +1,229 @@
 export class PlayerData {
   constructor() {
-    this.spawnPosX = 0;
-    this.spawnPosY = 0;
+    this.spawnPos = vec2(width() / 2, height() / 2);
+    this.gameObj = null;
     
     this.health = 100;
     this.money = 100;
+    
     this.inv = {
-      rope: 0,
-      battery: 0,
-      // Add more items down here
-    }
+      // Crafting items
+      "rope": 0,
+      "battery": 0,
+      "wires": 0,
+      "scrap": 0,
+      "wires": 0,
+      "nails": 0,
+      "plastic": 0,
+      
+      // Turrets TODO: IMPLEMENT
+      "turretA": 0, 
+      "turretB": 0,
+      "turretC": 0,
+      
+      // Traps TODO: IMPLEMENT
+      "trapA": 0,
+      "trapB": 0,
+      "trapC": 0,
+      
+      // Water
+      "water": 0, // liters
+    };
     
     
   }
-  makePlayer() {
-    add([
-
+  
+  makePlayer(newScale = vec2(0.3)) {
+    if(this.gameObj) {
+      this.gameObj.pos = this.spawnPos;
+      this.gameObj.scale = newScale;
+      return this.gameObj;
+    }
+    this.gameObj = add([
+      sprite("player"),
+      pos(this.spawnPos),
+      anchor("center"),
+      scale(0.3),
+      area(),
+      body(),
+      z(10),
+      stay(),
+      
+      area(),
+      body(),
+      "player"
+    ]);
+    
+    this.gameObj.onCollide("arena", () => {
+      this.spawnPos = vec2(width() / 2, height() / 2);
+      go("arena", this);
+    });
+  
+    return this.gameObj;
+  }
+  
+  
+  showInventory() {
+    const invScreen = add([
+      rect(width() / 2 - 150, height() - 400, { radius: 50 }),
+      pos(100, 200),
+      
+      color(rgb(120, 120, 120)),
+      outline(4, { color: BLACK }),
+      opacity(0.9),
+      z(1000000),
+      
+      "inventory"
+    ]);
+    
+    invScreen.add([
+      text("Inventory"),
+      pos(40, 25)
     ])
+    
+    // ITEMS
+    const itemsArr = ["rope", "battery", "scrap", "wires", "nails", "plastic"];
+    const scalesArr = [0.3, 0.3, 0.15, 0.08, 0.08, 0.04];
+    const itemsLabel = invScreen.add([
+      text("Items", { size: 30 }),
+      pos(50, 90)
+    ]);
+    // Items list row 1
+    for(let i = 0; i < 3; i++) {
+      const itemContainer = invScreen.add(
+        this.makeItemContainer(vec2(100 + 125 * i, 175), itemsArr[i], scalesArr[i]));
+    } // End items row 1
+    // Items list row 2
+    for(let i = 3; i < 6; i++) {
+      const itemContainer = invScreen.add(
+        this.makeItemContainer(vec2(100 + 125 * (i - 3), 300), itemsArr[i], scalesArr[i]));
+
+    } // End row 2
+    
+    // Turrets
+    const turretsLabel = invScreen.add([
+      text("Turrets", { size: 30 }),
+      pos(50, 390)
+    ]);
+    
+    const turretsArr = ["turretA", "turretB", "turretC"];
+   
+    for(let i = 0; i < turretsArr.length; i++) {
+      const turretContainer = invScreen.add(
+      this.makeTurretContainer(vec2(100 + 125 * i, 475), turretsArr[i]));
+    }
+    
+    
+    // Traps
+    const trapsLabel = invScreen.add([
+      text("Traps", { size: 30 }),
+      pos(50, 560)
+    ]);
+    
+    const trapsArr = ["trapA", "trapB", "trapC"];
+    for(let i = 0; i < trapsArr.length; i++) {
+      const trapContainer = invScreen.add(
+        this.makeTrapContainer(vec2(100 + 125 * i, 650), trapsArr[i]))
+    }
+    
+    // Water tank
+    
+  }
+  
+  makeItemContainer(containerPos, itemName, scaleVal = 1) {
+    
+    const newContainer = this.makeContainer(containerPos);
+
+    const itemSprite = newContainer.add([
+      sprite(itemName),
+      scale(scaleVal),
+      pos(0, 0),
+      anchor("center"),
+      z(0),
+    ]);
+    
+    const itemVal = newContainer.get("count")[0].add([
+        text(this.inv[itemName], {
+          size: 25,
+        }),
+        anchor("center"),
+        pos(0, 0)
+      ]);
+
+
+    return newContainer;
+  }
+  
+  makeTurretContainer(containerPos, turretName) {
+    const newContainer = this.makeContainer(containerPos);
+    
+    const turretModels = [[      // TODO: Use constructor to get model instead
+      rect(70, 70, { radius: 16 }),
+      color(rgb(42, 112, 135)),
+      anchor("center"),
+    ]];
+    const turretSprite = newContainer.add(turretModels[0]); // TODO: REPLACE
+    
+    const itemVal = newContainer.get("count")[0].add([
+        text(this.inv[turretName], {
+          size: 25,
+        }),
+        anchor("center"),
+        pos(0, 0)
+      ]);
+    
+    return newContainer;
+    
+  }
+  
+  makeTrapContainer(containerPos, trapName) {
+    const newContainer = this.makeContainer(containerPos);
+    
+    const trapModels = null; // TODO: REPLACE
+    // const turretSprite = newContainer.add()
+    
+    const itemVal = newContainer.get("count")[0].add([
+      text(this.inv[trapName], { size: 25 }),
+      anchor("center"),
+      pos(0, 0)
+    ])
+    
+    return newContainer;
+  }
+  
+  makeContainer(containerPos) {
+    const newContainer = make([
+      rect(100, 100, { radius: 5 }),
+      pos(containerPos),
+      anchor("center"),
+
+      color(rgb(120, 120, 120)),
+      outline(3, { color: BLACK }),
+
+    ]);
+    
+    const itemCount = newContainer.add([
+      circle(20),
+      pos(45, 45),
+      anchor("center"),
+      z(1),
+
+      color(rgb(120, 120, 120)),
+      outline(2, { color: BLACK }),
+
+      "count"
+    ]);
+
+      
+    return newContainer;
+  }
+  
+  hideInventory() {
+    const invScreen = get("inventory")[0];
+    
+    if(invScreen && invScreen.exists()) {
+      destroy(invScreen)
+    }
+    
   }
 }

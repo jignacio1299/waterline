@@ -1,4 +1,27 @@
 export class Enemy {
+  
+  // Custom health component
+  static health(maxHP = 100) {
+    let currHP = maxHP;
+    
+    return {
+      id: "health",
+      
+      
+      hp() { return currHP; },
+      maxHP() { return maxHP; },
+      
+      takeDamage(damageAmt = 1) {
+        if(currHP <= 0) { return; }
+        
+        currHP -= damageAmt;
+        
+        if(currHP <= 0) { destroy(this); }
+      },
+    }
+  }
+  
+  
   constructor() {
     this.model = [
       sprite("guard"),
@@ -6,12 +29,15 @@ export class Enemy {
       anchor("center"),
       area(),
       
+      Enemy.health(100, 0.5),
+      
       "guard",
       "enemy"
     ]
     this.target = null;
     this.gameObj = null;
     this.speed = 50;
+    this.health = 100;
   }
   
   add() {
@@ -35,5 +61,10 @@ export class Enemy {
     
     const dir = this.target.pos.sub(this.gameObj.pos).unit();
     this.gameObj.move(dir.scale(this.speed));
+  }
+  takeDamage(damageAmt) {
+    this.health -= damageAmt;
+    
+    if(this.health <= 0) { destroy(this.model)}
   }
 }
