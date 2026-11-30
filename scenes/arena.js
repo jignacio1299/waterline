@@ -1,5 +1,6 @@
 import { Enemy } from "../classes/enemy.js";
 import { TurretA, TurretB, TurretC } from "../classes/turrets/turret.js";
+import { TrapA, TrapB, TrapC } from "../classes/traps/trap.js"
 
 
 export function make() {
@@ -61,8 +62,10 @@ function makePlayer(playerData) {
   });
   
   onButtonPress("placeTurret", () => {
-    const newTurret = new TurretA();
-    newTurret.place(player.pos.x, player.pos.y)
+    // const newTurret = new TurretA();
+    // newTurret.place(player.pos.x, player.pos.y)
+    const newTrap = new TrapA();
+    newTrap.add(player.pos.x, player.pos.y);
   });
   
   player.onCollide("exit", () => {

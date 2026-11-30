@@ -83,7 +83,7 @@ export class PlayerData {
     
     // ITEMS
     const itemsArr = ["rope", "battery", "scrap", "wires", "nails", "plastic"];
-    const scalesArr = [0.3, 0.3, 0.15, 0.08, 0.08, 0.04];
+    const scalesArr = [0.2, 0.15, 0.15, 0.08, 0.08, 0.04];
     const itemsLabel = invScreen.add([
       text("Items", { size: 30 }),
       pos(50, 90)
