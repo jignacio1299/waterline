@@ -50,11 +50,13 @@ export function make() {
     craftingTable.onCollide("player", () => {
       playerData.showInventory();
       showCraftingMenu();
-    })
+    });
     craftingTable.onCollideEnd("player", () => {
       playerData.hideInventory();
       hideCraftingMenu();
-    })
+    });
+    
+    TurretA.craft();
     
     // playerData.showInventory();
     

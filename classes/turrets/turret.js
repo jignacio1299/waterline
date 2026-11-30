@@ -2,7 +2,16 @@ import { Bullet } from "./bullet.js";
 
 export class TurretA {
   static craft(playerData) {
+    // Check if player has mats
+    for(const [mat, count] of TurretA.recipe) {
+      if(playerData.inv[mat] < count) {
+        console.log("Not enough materials")
+        return;
+      }
+    }
+    
     // Take mats away from playerData.inv
+    
     // Add turret to playerData
   }
   constructor() {
@@ -24,7 +33,9 @@ export class TurretA {
     this.damageAmt = 50;
     this.bulletColor = rgb(21, 50, 71);
     
-    this.recipe = null; // TODO: IMP
+    TurretA.recipe = {
+      "scrap": 3
+    }; // TODO: IMP
     
     this.x = null;
     this.y = null;
