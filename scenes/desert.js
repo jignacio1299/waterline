@@ -1,3 +1,4 @@
+import { HUD } from "../classes/hud.js";
 export function make() {
   scene("desert", (playerData) => {
     
@@ -100,6 +101,10 @@ export function make() {
     // })
     
     makeCacti();
+    
+    const newHUD = new HUD(playerData, null);
+    newHUD.add();
+    
   // playerData.showInventory();
   }); // End Scene
   

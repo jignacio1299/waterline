@@ -62,10 +62,10 @@ function makePlayer(playerData) {
   });
   
   onButtonPress("placeTurret", () => {
-    // const newTurret = new TurretA();
-    // newTurret.place(player.pos.x, player.pos.y)
-    const newTrap = new TrapA();
-    newTrap.add(player.pos.x, player.pos.y);
+    const newTurret = new TurretC();
+    newTurret.place(player.pos.x, player.pos.y)
+    // const newTrap = new TrapB();
+    // newTrap.add(player.pos.x, player.pos.y);
   });
   
   player.onCollide("exit", () => {
