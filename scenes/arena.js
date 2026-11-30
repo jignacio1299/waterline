@@ -41,7 +41,7 @@ export function make() {
 }
 
 function makePlayer(playerData) {
-  const player = playerData.makePlayer(vec2(0.33));
+  const player = playerData.makePlayer(vec2(0.17));
   
   const SPEED = 300;
   playerData.gameObj.speed = 600;

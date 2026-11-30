@@ -144,12 +144,14 @@ function makePlayer(playerData) {
     player.flipX = false;
   });
   
+  let wasMoving = false;
+
   onUpdate(() => {
-  const moving =
-    isButtonDown("moveUp") ||
-    isButtonDown("moveDown") ||
-    isButtonDown("moveLeft") ||
-    isButtonDown("moveRight");
+    const moving =
+      isButtonDown("moveUp") ||
+      isButtonDown("moveDown") ||
+      isButtonDown("moveLeft") ||
+      isButtonDown("moveRight");
 
     if (moving && !wasMoving) {
       player.play("run");
