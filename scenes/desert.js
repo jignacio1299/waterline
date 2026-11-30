@@ -113,9 +113,9 @@ export function make() {
 }
 
 function makePlayer(playerData) {
-  const player = playerData.makePlayer();
+  const player = playerData.makePlayer(vec2(0.13));
   
-  player.scale = vec2(0.15);
+  player.scale = vec2(0.13);
   // player.anchor = ("topleft");
   
   const SPEED = 300;
@@ -135,9 +135,33 @@ function makePlayer(playerData) {
     player.move(SPEED, 0);
     player.flipX = false;
   });
+  onKeyPress("inventory", () => {
+    playerData.showInventory();
+  })
   
   onGamepadStick("left", (value, gamepad) => {
     player.move(value.scale(SPEED));
+  });
+  
+  let wasMoving = false;
+
+  onUpdate(() => {
+    const moving =
+      isButtonDown("moveUp") ||
+      isButtonDown("moveDown") ||
+      isButtonDown("moveLeft") ||
+      isButtonDown("moveRight");
+
+    if (moving && !wasMoving) {
+      player.play("run");
+    }
+
+    if (!moving && wasMoving) {
+      player.stop();
+      player.frame = 0;
+    }
+
+    wasMoving = moving;
   });
 
   // COLLISIONS

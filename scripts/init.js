@@ -43,7 +43,18 @@ export function init() {
 
 function loadSprites() {
   // Characters
-  loadSprite("player", "assets/sprites/characters/player.png");
+  loadSprite("player", "assets/sprites/characters/player_running_sprite.png", {
+    sliceX: 4,
+    sliceY: 1,
+
+    anims: {
+      run: {
+        from: 0,
+        to: 3,
+        loop: true
+      }
+    }
+  });
   loadSprite("guard", "assets/sprites/characters/guard.png");
   
   // Items

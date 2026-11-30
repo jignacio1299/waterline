@@ -64,6 +64,14 @@ export class PlayerData {
   
   
   showInventory() {
+    const existingInventory = get("inventory")[0];
+    console.log("S")
+    
+    if(existingInventory && existingInventory.exists()) {
+      this.hideInventory();
+      return;
+    }
+    
     const invScreen = add([
       rect(width() / 2 - 150, height() - 400, { radius: 50 }),
       pos(100, 200),

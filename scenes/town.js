@@ -103,7 +103,8 @@ export function make() {
 }
 
 function makePlayer(playerData) {
-  const player = playerData.makePlayer(vec2(0.33));
+  const player = playerData.makePlayer(vec2(0.13));
+  // player.scale = vec2(0.13)
   
   const SPEED = 300;
   onButtonDown("moveUp", () => {
@@ -120,6 +121,27 @@ function makePlayer(playerData) {
   onButtonDown("moveRight", () => {
     player.move(SPEED, 0);
     player.flipX = false;
+  });
+  
+  let wasMoving = false;
+  
+  onUpdate(() => {
+    const moving =
+      isButtonDown("moveUp") ||
+      isButtonDown("moveDown") ||
+      isButtonDown("moveLeft") ||
+      isButtonDown("moveRight");
+
+    if (moving && !wasMoving) {
+      player.play("run");
+    }
+
+    if (!moving && wasMoving) {
+      player.stop();
+      player.frame = 0;
+    }
+
+    wasMoving = moving;
   });
   
   player.onCollide("exit", () => {

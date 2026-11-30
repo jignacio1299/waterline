@@ -124,7 +124,7 @@ function hideCraftingMenu() {
 
 
 function makePlayer(playerData) {
-  const player = playerData.makePlayer(vec2(0.5));
+  const player = playerData.makePlayer(vec2(0.17));
   
   const SPEED = 500;
   playerData.gameObj.speed = 600;
@@ -142,6 +142,25 @@ function makePlayer(playerData) {
   onButtonDown("moveRight", () => {
     player.move(SPEED, 0);
     player.flipX = false;
+  });
+  
+  onUpdate(() => {
+  const moving =
+    isButtonDown("moveUp") ||
+    isButtonDown("moveDown") ||
+    isButtonDown("moveLeft") ||
+    isButtonDown("moveRight");
+
+    if (moving && !wasMoving) {
+      player.play("run");
+    }
+
+    if (!moving && wasMoving) {
+      player.stop();
+      player.frame = 0;
+    }
+
+    wasMoving = moving;
   });
   
   
