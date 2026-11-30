@@ -146,10 +146,13 @@ function makeBuilding(x, y, width = 200, height = 200, buildingColor = rgb(120, 
 }
 
 function makeItem(playerData) {
-  const itemsArray = ["rope", "battery", "scrap"];
+  const itemsArr = ["rope", "battery", "scrap"];
+  const scalesArr = [0.2, 0.1, 0.1];
   
-  let ind = randi(0, itemsArray.length);
-  let item = itemsArray[ind];
+  let ind = randi(0, itemsArr.length);
+  let item = itemsArr[ind];
+  let itemScale = scalesArr[ind];
+  // let item = "battery"
   // console.log(item)
   // let item = itemsArray[0]
   
@@ -158,7 +161,7 @@ function makeItem(playerData) {
   
   const newItem = add([
     sprite(item),
-    scale(0.2),
+    scale(itemScale),
     pos(x, y),
     area(),
     z(1),

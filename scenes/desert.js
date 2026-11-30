@@ -13,13 +13,16 @@ export function make() {
     
     // TOWN
     const town1 = add([
-      rect(150, 150, { radius: 16 }),
+      // rect(150, 150, { radius: 16 }),
+      sprite("town"),
+      scale(0.9),
       pos(160, 300),
       color(rgb(120, 120, 120)),
       area(),
       anchor("center"),
       z(1),
-      "town1"
+      "town1",
+      "building"
     ]);
     
     town1.add([
@@ -40,7 +43,8 @@ export function make() {
       area(),
       anchor("center"),
       z(1),
-      "arena"
+      "arena",
+      "building"
     ]);
     arena.add([
       pos(0, 0),
@@ -55,33 +59,49 @@ export function make() {
     // CAMP
     
     const camp = add([
-      rect(150, 150, { radius: 16 }),
+      // rect(150, 150, { radius: 16 }),
+      sprite("camp"),
+      scale(0.4),
       pos(1160, 350),
       color(rgb(120, 120, 120)),
       area(),
       anchor("center"),
-      z(1),
-      "camp"
+      "camp",
+      "building"
     ]);
     camp.add([
       pos(0, 0),
       z(0),
       text("Camp", {
-        size: 35,
+        size: 35 / parent.scale,
         align: "center"
       }),
       anchor("center")
     ])
     
-    for(let i = 0; i < 30; i++) {
-      makeCactus();
-    
+    let objects = get("building", { recursive: false });
+                                    
+    for(const object of objects) {
+      object.z = object.pos.y + 20 + object.height * 1 || object.scale.y;
+      // console.log(object.z);
     }
-    // End Scene
     
+    // let ind = 1;
+    // objects[ind].z = objects[ind].pos.y;
     
+    // onMousePress((button) => {
+    //   if(button === "left") {
+    //     console.log(mousePos().x, mousePos().y);
+    //     makeCactus(toWorld(mousePos()))
+    //   }
+    // })
+    // onButtonDown("mouseClick", () => {
+    //   console.log(mousePos());
+    // })
+    
+    makeCacti();
   // playerData.showInventory();
-  });
+  }); // End Scene
   
   
   
@@ -91,6 +111,7 @@ function makePlayer(playerData) {
   const player = playerData.makePlayer();
   
   player.scale = vec2(0.15);
+  // player.anchor = ("topleft");
   
   const SPEED = 300;
   // CONTROLS
@@ -130,20 +151,48 @@ function makePlayer(playerData) {
     go("camp", playerData);
   });
   
+  player.onUpdate(() => {
+    player.z = player.pos.y - player.height * player.scale.y / 2;
+    // console.log(player.z)
+  })
+  
   return player;
 }
 
-function makeCactus() {
-  let x = rand(100, width() - 100);
-  let y = rand(100, height() - 100);
+function makeCacti() {
+  let xArr = [1316, 1267, 1315, 1305, 1248, 1202, 1302, 1255, 1192, 1179,
+             1176, 1243, 1262, 1346, 1319, 1272, 837, 908, 863, 913, 986,
+             933, 1054, 1127, 1122, 853, 972, 261, 202, 274, 242, 56, 143,
+             104, 194, 1059, 1120, 1215, 1171, 745, 671, 764, 588, 625, 691,
+             519, 495, 553, 661, 701, 488, 534, 616];
+  let yArr = [959, 901, 871, 836, 837, 947, 457, 496, 515, 472, 441, 468,
+             444, 522, 546, 598, 870, 805, 791, 903, 870, 869, 777, 714, 670,
+             645, 566, 517, 598, 621, 708, 443, 413, 540, 525, 349, 273,
+             256, 240, 241, 264, 335, 326, 266, 369, 276, 343, 422, 358, 350, 929, 862, 932]
+  
+  for(let i = 0; i < xArr.length; i++) {
+    makeCactus(vec2(xArr[i], yArr[i]));
+  }
+}
 
+function makeCactus(newPos) {
+  // let x = ;
+  // let y = ;
+  // console.log(x, y)
   const newCactus = add([
     sprite("cactus"),
-    pos(x, y),
-    scale(0.08),
+    pos(newPos),
+    scale(0.15),
+    // anchor("center"),
     // area(),
     // body({ isStatic: true }),
+    // z(y + height),
 
     "cactus"
-  ])
+  ]);
+  
+  newCactus.z = newCactus.pos.y;
+  newCactus.flipX = Math.trunc(newCactus.pos.x + newCactus.pos.y) % 2;
+  
+  // console.log("Cactus", newCactus.z)
 }
