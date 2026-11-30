@@ -47,8 +47,8 @@ function loadSprites() {
   loadSprite("guard", "assets/sprites/characters/guard.png");
   
   // Items
-  loadSprite("rope", "assets/sprites/items/rope.png"); // TODO: PLACEHOLDER
-  loadSprite("battery", "assets/sprites/items/battery.png"); // TODO: PLACEHOLDER
+  loadSprite("rope", "assets/sprites/items/rope.png");
+  loadSprite("battery", "assets/sprites/items/battery.png");
   loadSprite("scrap", "assets/sprites/items/scrap.png");
   loadSprite("wires", "assets/sprites/items/wires.jpeg"); // TODO: PLACEHOLDER
   loadSprite("nails", "assets/sprites/items/nails.jpg"); // TODO: PLACEHOLDER
