@@ -129,22 +129,23 @@ Tilenode.prototype.breakpipe=function(){
 
 
 
-townTile=function(x,y, xprev=null,yprev=null, xnext=null,ynext=null){
-Tilenode.call(this,x,y, xprev,yprev, xnext,ynext);
+var TownTile=function(x,y){
+Tilenode.call(this,x,y);
 this.tileType="town";
+
 //also has a counter for number of wells connected, has to do with flow rate later, but for now, it is mainly a shortcut so we do not have to traverse
 this.wellCount=0;
 
 
  }
- var campTile=function(x,y, xprev=null,yprev=null, xnext=null,ynext=null){
- Tilenode.call(this,x,y, xprev,yprev, xnext,ynext);
+ var campTile=function(x,y){
+ Tilenode.call(this,x,y);
  this.tileType="camp";
  this.prototype.OnInteract=function(){
 //   //do camp stuff
  }
  }
- var guardtile=function(x,y, xprev=null,yprev=null, xnext=null,ynext=null){
+ var guardtile=function(x,y){
  Tilenode.call(this,x,y);
  this.tileType="guardpost";
  this.prototype.OnInteract=function(){
