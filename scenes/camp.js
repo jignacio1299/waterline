@@ -170,7 +170,7 @@ function makePlayer(playerData) {
   
   player.onCollide("exit", () => {
     playerData.spawnPos = vec2(1150, 150);
-    go("desert", (playerData))
+    go("desert", ({playerData, gameData}))
   });
   
   

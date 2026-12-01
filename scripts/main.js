@@ -2,6 +2,7 @@ import * as desert from "../scenes/desert.js";
 import * as town from "../scenes/town.js";
 import * as camp from "../scenes/camp.js";
 import * as arena from "../scenes/arena.js";
+import * as testGrid from "../scenes/testgrid.js";
 import { PlayerData } from "../classes/player-data.js";
 import { GameData } from "../classes/game-data.js";
 import { init } from "./init.js";
@@ -11,7 +12,7 @@ nn.on('load', () => {
   
   init();
   let playerData = new PlayerData();
-  
+  let gameData = new GameData();
 
   
   // makeGrid(); // Debug grid with coordinates
@@ -117,7 +118,7 @@ this.sourceLinked=sourceList;
 
 //handle the case where there are multiple adjacent tiles that are piped, and link to the nearest one, and if there is more then one town it can link to, a list of pointers
 }
-TileNode.prototype.breakpipe=function(){
+TileNode.prototype.breakPipe=function(){
   ///when a pipe is broken, check eveverything on both ends of the pipe, and, using the searching tech, cut off flow,
 }
  //tilenode now has a static attached basetile value from which all other tiles are found
@@ -203,23 +204,27 @@ TownTile.prototype.placepipe=function(){
   town.make();
   camp.make();
   arena.make();
+  testGrid.make();
   
   
   playerData.spawnPos = vec2(width() / 2, height() / 2);
-  go("desert", playerData);
+  // go("desert", {playerData, gameData});
   
   // Uncomment to load Town 1 scene on startup
   // playerData.spawnPosX = width() / 2;
   // playerData.spawnPosY = height() - 200;
-  // go("town", playerData);
+  // go("town", {playerData, gameData});
   
   // Uncomment to load Camp scene on startup
   // playerData.spawnPosX = width() / 2;
   // playerData.spawnPosY = 300;
-  // go("camp", playerData);
+  // go("camp", {playerData, gameData});
   
   // Uncomment to load Arena scene on startup
-  // go("arena", playerData);
+  // go("arena", {playerData, gameData});
+  
+  // Uncomment to load testGrid scene on startup
+  go("testGrid", {playerData, gameData});
   
   // const windSnd = play("wind");
   // const walkSnd = play("walk");
