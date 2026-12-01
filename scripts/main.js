@@ -3,6 +3,7 @@ import * as town from "../scenes/town.js";
 import * as camp from "../scenes/camp.js";
 import * as arena from "../scenes/arena.js";
 import { PlayerData } from "../classes/player-data.js";
+import { GameData } from "../classes/game-data.js";
 import { init } from "./init.js";
 
 
@@ -16,51 +17,52 @@ nn.on('load', () => {
   // makeGrid(); // Debug grid with coordinates
   //Tmap holds the tile array, gives the map sprite, etc.
   //It may be easier to have tiles be independednt nodes in a linked list so that positioning is easy and player focused, plus generating new tiles are easy
-var Tilenode = function(x,y){
+var TileNode = function(x,y){
     this.x = x;
     this.y = y;
     this.dug = false;
-    this.buildlist = [];
-    this.sourcelinked = false;
+    this.buildList = [];
+    this.sourceLinked = false;
+    this.tileType = "default";
 //gpt credit where it is due, objects can be accessed like dictionaries
-    Tilenode.tileArr[x+","+y] = this;
+    TileNode.tileArr[x+","+y] = this;
 };
 
-Tilenode.tileArr = {};
-Tilenode.baseTile = new Tilenode(0,0);
-Tilenode.prototype.nextX = function(){ //generates on demand if tile does not exist, else O(1) array lookup
-    return Tilenode.getTile(this.x+1,this.y);
+TileNode.tileArr = {};
+TileNode.baseTile = new TileNode(0,0);
+TileNode.prototype.nextX = function(){ //generates on demand if tile does not exist, else O(1) array lookup
+    return TileNode.getTile(this.x+1,this.y);
 };
 
-Tilenode.prototype.prevX = function(){
-    return Tilenode.getTile(this.x-1,this.y);
+TileNode.prototype.prevX = function(){
+    return TileNode.getTile(this.x-1,this.y);
 };
 
-Tilenode.prototype.nextY = function(){
-    return Tilenode.getTile(this.x,this.y+1);
+TileNode.prototype.nextY = function(){
+    return TileNode.getTile(this.x,this.y+1);
 };
 
-Tilenode.prototype.prevY = function(){
-    return Tilenode.getTile(this.x,this.y-1);
+TileNode.prototype.prevY = function(){
+    return TileNode.getTile(this.x,this.y-1);
 };
-Tilenode.getTile = function(x,y){
+TileNode.getTile = function(x,y){
   //if null, generate
-    return Tilenode.tileArr[x+","+y] ??
-           Tilenode.generatetile(x,y);
+    return TileNode.tileArr[x+","+y] ??
+           TileNode.generateTile(x,y);
 };
 
-Tilenode.generatetile = function(x,y){
+TileNode.generateTile = function(x,y){
     var r = Math.random();
 
-    return r < 0.70 ? new Tilenode(x,y) :
-    r < 0.90 ? new townTile(x,y) :
-    r < 0.95 ? new campTile(x,y) :
-    new guardtile(x,y);
+    return r < 0.70 ? new TileNode(x,y) :
+          r < 0.90 ? new TownTile(x,y) :
+          r < 0.95 ? new CampTile(x,y) :
+          new GuardTile(x,y);
 };
 //instance methods--attached to the prototype
 
 //ok now, handling digging, when a tile is dug, it will be marked as dug, and it will randomly generate what reasoruces the player gets(and the player may or may not strike water as a buildobj so)
-Tilenode.prototype.dig=function(){
+TileNode.prototype.dig=function(){
 this.dug=true;
 ///idk what to add here
 this.sprite=add([
@@ -70,52 +72,52 @@ this.sprite=add([
 //pull the reasource pool, see what we dig up, use a shadow call/placeholder but someone fill this in
 resourcevalue=random(0,7); //placeholder for now, but this will be a random value from the resource pool, which will be a list of resources that can be dug up, and the player will get a random amount of that resource, and the resource will be added to the player's inventory
 resource[resourcevalue]; //add the resource to the player's inventory, but this will be a random value from the resource pool, which will be a list of resources that can be dug up, and the player will get a random amount of that resource, and the resource will be added to the player's inventory
-//if the reasource happens to be a well, then it can be pushed in buildlist with code "well"
+//if the reasource happens to be a well, then it can be pushed in buildList with code "well"
 
 if(resourcevalue===6){
-  this.buildlist.push("well");
+  this.buildList.push("well"); // Update the list of constructions on the tile; player-made objects
 }
 }
-Tilenode.prototype.OnInteract=function(){
+TileNode.prototype.OnInteract=function(){
   //do nothing for now, but this will be a function that is called when the player interacts with the tile, and it will be overridden by the different tile types, like desert, town, camp, arena, etc.
 }
 
-Tilenode.prototype.placepipe=function(){
+TileNode.prototype.placepipe=function(){
 
  //place a pipe on the tile, and mark it as piped, and also mark the next tile in the x direction as piped, and also mark the next tile in the y direction as piped, and also mark the previous tile in the x direction as piped, and also mark the previous tile in the y direction as piped, so that the player can easily connect pipes to other tiles
 
-//sourcelinked otherwise is a pointer to the nearest tile that it paths to, (as a town or a well only when liked to either otherwise we would be going into depth hell, but it is a pointer)
-//look for adjacent tiles that are piped, and if there is one, then link to it, otherwise, link to the nearest tile that is piped, and if there is none, then link to the base tile, and if those pipes link to a town or well, create a list of hits where they join to which is what sourcelinked becomes
-//this.sourcelinked will be a pointer to the nearest tile that it paths to, (as a town or a well only when liked to either otherwise we would be going into depth hell, but it is a pointer, or if there is more then one town it can link to, a list of pointers)
-//search for adjacent tiles that are piped, and if there is one, then link to it, otherwise, link to the nearest tile that is piped, and if there is none, then link to the base tile, and if those pipes link to a town or well, create a list of hits where they join to which is what sourcelinked becomes
+//sourceLinked otherwise is a pointer to the nearest tile that it paths to, (as a town or a well only when liked to either otherwise we would be going into depth hell, but it is a pointer)
+//look for adjacent tiles that are piped, and if there is one, then link to it, otherwise, link to the nearest tile that is piped, and if there is none, then link to the base tile, and if those pipes link to a town or well, create a list of hits where they join to which is what sourceLinked becomes
+//this.sourceLinked will be a pointer to the nearest tile that it paths to, (as a town or a well only when liked to either otherwise we would be going into depth hell, but it is a pointer, or if there is more then one town it can link to, a list of pointers)
+//search for adjacent tiles that are piped, and if there is one, then link to it, otherwise, link to the nearest tile that is piped, and if there is none, then link to the base tile, and if those pipes link to a town or well, create a list of hits where they join to which is what sourceLinked becomes
 var sourceList=[];
-if(this.nextX().sourcelinked!=false){
-   sourceList.push(this.nextX().sourcelinked);
+if(this.nextX().sourceLinked!=false){
+   sourceList.push(this.nextX().sourceLinked);
 }
- if(this.nextY().sourcelinked!=false){
-  sourceList.push(this.nextY().sourcelinked);
+ if(this.nextY().sourceLinked!=false){
+  sourceList.push(this.nextY().sourceLinked);
 }
- if( this.prevX().sourcelinked!=false){
-  sourceList.push(this.prevX().sourcelinked);
+ if(this.prevX().sourceLinked!=false){
+  sourceList.push(this.prevX().sourceLinked);
 }
- if( this.prevY().sourcelinked!=false){
-  sourceList.push(this.prevY().sourcelinked);
+ if(this.prevY().sourceLinked!=false){
+  sourceList.push(this.prevY().sourceLinked);
 }
  if(sourceList.length===0){
-  this.sourcelinked=this;
+  this.sourceLinked=this;
  }
  for(let i=0; i<sourceList.length; i++){
   if(sourceList[i].tileType==="town" || sourceList[i].tileType==="well"){
     //cuts out in between pipes and maps directly to desination...NOte if a pipe is sabatoged, we may need to alter this code 
-    this.sourcelinked+=[sourceList[i]];
+    this.sourceLinked+=[sourceList[i]];
   }
 }
-this.sourcelinked=sourceList;
+this.sourceLinked=sourceList;
    //placeholder, replace with actual logic
 
 //handle the case where there are multiple adjacent tiles that are piped, and link to the nearest one, and if there is more then one town it can link to, a list of pointers
 }
-Tilenode.prototype.breakpipe=function(){
+TileNode.prototype.breakpipe=function(){
   ///when a pipe is broken, check eveverything on both ends of the pipe, and, using the searching tech, cut off flow,
 }
  //tilenode now has a static attached basetile value from which all other tiles are found
@@ -130,7 +132,7 @@ Tilenode.prototype.breakpipe=function(){
 
 
 var TownTile=function(x,y){
-Tilenode.call(this,x,y);
+TileNode.call(this,x,y);
 this.tileType="town";
 
 //also has a counter for number of wells connected, has to do with flow rate later, but for now, it is mainly a shortcut so we do not have to traverse
@@ -138,25 +140,25 @@ this.wellCount=0;
 
 
  }
- var campTile=function(x,y){
- Tilenode.call(this,x,y);
- this.tileType="camp";
- this.prototype.OnInteract=function(){
-//   //do camp stuff
+ var CampTile=function(x,y){
+   TileNode.call(this,x,y);
+   this.tileType="camp";
+   this.OnInteract=function(){
+  //   //do camp stuff
+   }
  }
- }
- var guardtile=function(x,y){
- Tilenode.call(this,x,y);
- this.tileType="guardpost";
- this.prototype.OnInteract=function(){
-//bribery shit and saboge stuff
- }
+ var GuardTile=function(x,y){
+   TileNode.call(this,x,y);
+   this.tileType="guardpost";
+   this.OnInteract=function(){
+    //bribery shit and saboge stuff
+   }
  }
 
 
-TownTile.prototype=Object.create(Tilenode); //inherit from Tilenode, basically the prototype stuff I was talking about earlier
+TownTile.prototype=Object.create(TileNode); //inherit from TileNode, basically the prototype stuff I was talking about earlier
 TownTile.prototype.OnInteract=function(){
-  Tilenode.prototype.OnInteract.call(this); //call the base class OnInteract function
+  TileNode.prototype.OnInteract.call(this); //call the base class OnInteract function
 
   
   //do town stuff, like checking if the town has water or not, and if it does, then allow the player to interact with the town, and if it does not, then do not allow the player to interact with the town
@@ -165,18 +167,38 @@ TownTile.prototype.OnInteract=function(){
   }
   else{
     //town does not have water, do not allow interaction
-  }}
+  }
+}
 TownTile.prototype.placepipe=function(){
   //do town stuff for placing pipes, like checking if the pipe is connected to a well or not, and if it is, then increase the wellCount, and if it is not, then decrease the wellCount, and if the wellCount is 0, then the town is out of water, and if the wellCount is greater than 0, then the town has water
-  Tilenode.prototype.placepipe.call(this); //call the base class placepipe function
-  if(this.sourcelinked!=false){
-    if(this.sourcelinked.tileType==="well"){
+  TileNode.prototype.placepipe.call(this); //call the base class placepipe function
+  if(this.sourceLinked!=false){
+    if(this.sourceLinked.tileType==="well"){
       this.wellCount++;
     }
   }
 }
   //If we assume we know a tile, T, and we need to interact with it, T.OnInteract()
 
+  
+  // TileNode.baseTile // 0, 0
+  // TileNode.generateTile(0, 0);
+  
+  for(let x = 0; x < 10; x++) {
+    for(let y = 0; y < 10; y++) {
+      TileNode.generateTile(x, y);
+    }
+  }
+  
+  // for(let x = 0; x < 10; x++) {
+  //   for(let y = 0; y < 10; y++) {
+  //     console.log(TileNode.getTile(x, y));
+  //   }
+  // }
+  
+  
+  
+  
   desert.make();
   town.make();
   camp.make();
@@ -266,15 +288,15 @@ function makeGrid() {
 
 ///siuuuupppersecretcomment
 /*
-  Tilenode.generaterandomtileobject=function(){
+  TileNode.generaterandomtileobject=function(){
 
  
   };
   //get a tile based on player cordinates from the base tile....
  //for the love of all that is holy use this safely --Bharat
- Tilenode.getTile=function(x, y){
+ TileNode.getTile=function(x, y){
   //get the tile based on player coordinates from the base tile, and return it, if it does not exist, then generate it, and return it
-  var currenT=Tilenode.baseTile;
+  var currenT=TileNode.baseTile;
   
    while(x){
    if(x<0){  
@@ -283,13 +305,13 @@ function makeGrid() {
      }else{
   var h=Math.random();
       if(h<0.7){
-        currenT.prevX=new Tilenode(x,y,null,Tilenode.getTile(x,y-1),Tilenode.getTile(x,y+1),Tilenode.getTile(x+1,y));
+        currenT.prevX=new TileNode(x,y,null,TileNode.getTile(x,y-1),TileNode.getTile(x,y+1),TileNode.getTile(x+1,y));
       }
        else if(rand<0.9){
          tileArr.push(new townTile(x,y));
        }
        else if(rand<0.95){
-         tileArr.push(new campTile(x,y));
+         tileArr.push(new CampTile(x,y));
        }
      }
      x++;
@@ -321,18 +343,18 @@ function makeGrid() {
 
 //need default arguments for x and y if jered would be so kind
 //maybe cache the current tile so that getTile is not repeatedly starting from the orgin...maybe mostrecentTilw
- Tilenode.generatetile=function(x, y){
+ TileNode.generateTile=function(x, y){
 let rand=Math.random();
       var tle;
 //       //the previous tiles are all pointers 
        if(rand<0.7){
-        tle=new Tilenode(x,y,Tilenode.getTile(x-1, y),Tilenode.getTile(x,y-1),Tilenode.getTile(x,y+1),Tilenode.getTile(x+1,y));
+        tle=new TileNode(x,y,TileNode.getTile(x-1, y),TileNode.getTile(x,y-1),TileNode.getTile(x,y+1),TileNode.getTile(x+1,y));
       }
        else if(rand<0.9){
          tileArr.push(new townTile(x,y));
        }
        else if(rand<0.95){
-         tileArr.push(new campTile(x,y));
+         tileArr.push(new CampTile(x,y));
        }
 
 
