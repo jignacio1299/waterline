@@ -1,6 +1,5 @@
 export function make() {
   scene("town", ({playerData, gameData}) => {
-    
     setBackground(rgb(198, 178, 128));
     
     const player = makePlayer(playerData, gameData);
@@ -31,7 +30,6 @@ export function make() {
       
       area(),
       body({ isStatic: true })
-      
     ]);
     
     const bottomWall2 = add([
@@ -168,8 +166,8 @@ function makeBuilding(x, y, width = 200, height = 200, buildingColor = rgb(120, 
 }
 
 function makeItem(playerData) {
-  const itemsArr = ["rope", "battery", "scrap"];
-  const scalesArr = [0.2, 0.1, 0.1];
+  const itemsArr = ["rope", "battery", "scrap", "wires", "nails", "plastic"];
+  const scalesArr = [0.2, 0.1, 0.1, 0.2, 0.2, 0.2];
   
   let ind = randi(0, itemsArr.length);
   let item = itemsArr[ind];

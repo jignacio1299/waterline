@@ -103,6 +103,18 @@ function showCraftingMenu(playerData) {
   })
   
   
+  // TURRET B
+  let turretBBox = craftingMenu.add(makeCraftContainer(vec2(50, 225)));
+  turretBBox.onClick(() => {
+    TurretB.craft(playerData);
+  })
+  
+  // TURRET C
+  let turretCBox = craftingMenu.add(makeCraftContainer(vec2(50, 325)));
+  turretCBox.onClick(() => {
+    TurretC.craft(playerData);
+  })
+  
 }
 
 function makeCraftContainer(newPos) {
