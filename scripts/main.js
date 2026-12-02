@@ -15,7 +15,7 @@ nn.on('load', () => {
   let gameData = new GameData();
 
   
-  makeGrid(); // Debug grid with coordinates
+  // makeGrid(); // Debug grid with coordinates
   //Tmap holds the tile array, gives the map sprite, etc.
   //It may be easier to have tiles be independednt nodes in a linked list so that positioning is easy and player focused, plus generating new tiles are easy
 var TileNode = function(x,y){

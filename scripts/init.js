@@ -64,6 +64,7 @@ function loadSprites() {
   loadSprite("wires", "assets/sprites/items/wires.jpeg"); // TODO: PLACEHOLDER
   loadSprite("nails", "assets/sprites/items/nails.jpg"); // TODO: PLACEHOLDER
   loadSprite("plastic", "assets/sprites/items/plastic.png"); // TODO: PLACEHOLDER
+  loadSprite("gunpowder", "assets/sprites/items/gunpowder.png")
   
   // Environment
   loadSprite("cactus", "assets/sprites/environment/cactus.png");

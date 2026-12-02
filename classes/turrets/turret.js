@@ -2,34 +2,29 @@ import { Bullet } from "./bullet.js";
 
 export class TurretA {
   static craft(playerData) {
-    // Check if player has mats
+    
     TurretA.recipe = {
       "scrap": 3,
       "battery": 1,
       "wires": 1
     };
     
+    // Check if player has mats
     for(const [mat, count] of Object.entries(TurretA.recipe)) {
       if(playerData.inv[mat] < count) {
         console.log("Not enough materials:", mat)
         return;
       }
     }
-    
+    // Take mats away from playerData.inv
     for(const [mat, count] of Object.entries(TurretA.recipe)) {
-      // if(playerData.inv[mat] < count) {
-      //   console.log("Not enough materials")
-      //   return;
-      // }
       playerData.inv[mat] -= count;
     }
     
-    playerData.inv["turretA"]++;
-    
-    // Take mats away from playerData.inv
-    
     // Add turret to playerData
+    playerData.inv["turretA"]++;
   }
+  
   constructor() {
     this.gameObj = null;
     this.model = [

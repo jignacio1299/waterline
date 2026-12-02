@@ -5,6 +5,7 @@ export class PlayerData {
     
     this.health = 100;
     this.money = 100;
+    this.standingOnExit = false;
     
     this.inv = {
       // Crafting items
@@ -14,7 +15,7 @@ export class PlayerData {
       "scrap": 0,
       "wires": 0,
       "nails": 0,
-      "plastic": 0,
+      "gunpowder": 0,
       
       // Turrets TODO: IMPLEMENT
       "turretA": 0, 
@@ -89,7 +90,7 @@ export class PlayerData {
     ])
     
     // ITEMS
-    const itemsArr = ["rope", "battery", "scrap", "wires", "nails", "plastic"];
+    const itemsArr = ["rope", "battery", "scrap", "wires", "nails", "gunpowder"];
     const scalesArr = [0.2, 0.15, 0.15, 0.08, 0.08, 0.04];
     const itemsLabel = invScreen.add([
       text("Items", { size: 30 }),

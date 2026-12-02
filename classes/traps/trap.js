@@ -1,4 +1,29 @@
 export class TrapA {
+  
+   static craft(playerData) {
+    
+    TrapA.recipe = {
+      "scrap": 3,
+      "battery": 1,
+      "wires": 1
+    };
+    
+    // Check if player has mats
+    for(const [mat, count] of Object.entries(TurretA.recipe)) {
+      if(playerData.inv[mat] < count) {
+        console.log("Not enough materials:", mat)
+        return;
+      }
+    }
+    // Take mats away from playerData.inv
+    for(const [mat, count] of Object.entries(TurretA.recipe)) {
+      playerData.inv[mat] -= count;
+    }
+    
+    // Add turret to playerData
+    playerData.inv["turretA"]++;
+  }
+  
   constructor(damageAmt = 100, explosionRadius = 120) {
     this.gameObj = null;
 

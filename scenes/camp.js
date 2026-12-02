@@ -84,36 +84,24 @@ function showCraftingMenu(playerData) {
     pos(40, 25)
   ]);
   
-  // const turretsLabel = craftingMenu.add([
-  //   text("Turrets", { size: 30 }),
-  //   pos(50, 90)
-  // ]);
-  
-  // y 175
-  
-  // Ugly thing that should be in a for loop but I'm too rushed to figure it out
-  // for(let i = 0; i < 6; i++) {
-  //   // craftingMenu.add(makeTurretContainer(vec2(50, 125 + 100 * i), i))
-    
-  // }
   // TURRET A
   let turretABox = craftingMenu.add(makeCraftContainer(vec2(50, 125)));
   turretABox.onClick(() => {
     TurretA.craft(playerData);
-  })
+  });
   
   
   // TURRET B
   let turretBBox = craftingMenu.add(makeCraftContainer(vec2(50, 225)));
   turretBBox.onClick(() => {
     TurretB.craft(playerData);
-  })
+  });
   
   // TURRET C
   let turretCBox = craftingMenu.add(makeCraftContainer(vec2(50, 325)));
   turretCBox.onClick(() => {
     TurretC.craft(playerData);
-  })
+  });
   
 }
 
