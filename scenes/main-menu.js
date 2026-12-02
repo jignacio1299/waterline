@@ -47,7 +47,7 @@ export function make(startRun) {
   scene("menuControls", () => {
     drawYard();
     startSceneAudio(null);
-    drawPaper(738, 626, 575);
+    // drawPaper(738, 626, 575);
     add([text("Controls", { size: 63 }), pos(750, 329), anchor("center"), color(rgb(54, 39, 29)), rotate(-2)]);
     add([
       text("WASD, arrows, or left stick   Move\n" +
