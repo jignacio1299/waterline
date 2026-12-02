@@ -75,12 +75,10 @@ export class HUD {
     // this.moneyText.text = "Money: " + $${this.playerData.money};
     this.moneyText.text = "Money: " + this.playerData.money;
 
-    // Suspicion Placeholder
-    this.suspicionText.text = "Suspicion: " + 0;
-
-    // Day / Night
-    // this.timeText.text =
-      // this.dayNightCycle.getTimeText();
+    var W = this.dayNightCycle;
+    this.suspicionText.text = "Suspicion: " + (W ? W.suspicion : 0) + "/100";
+    this.suspicionText.color = W && W.suspicion >= W.raidThreshold ? rgb(255,115,95) : WHITE;
+    this.timeText.text = W ? W.getTimeText() : "Day 1";
   }
 
   destroy() {

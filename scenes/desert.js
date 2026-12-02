@@ -16,7 +16,8 @@ export function make(types){
     var returnPos = gameData.desertReturn;
     var returningTile = gameData.activeLocation;
     if(returnPos) playerData.spawnPos = vec2(returnPos.x,returnPos.y);
-    const player = makePlayer(playerData);
+    const world = gameData.world;
+    const player = makePlayer(playerData, () => !leaving);
     const grid = new DesertGrid();
     const camera = returnPos ? vec2(player.pos.x,player.pos.y) : vec2(width()/2,height()/2);
     camPos(camera);
@@ -28,8 +29,56 @@ export function make(types){
     var leaving = false;
 
     add([pos(10,10),color(BLACK),text("Desert",{}),fixed(),z(10000),"sceneName"]);
-    const newHUD = new HUD(playerData,null);
+    const newHUD = new HUD(playerData,world);
     newHUD.add();
+    world.startScene();
+    const help = add([text("",{size:20}),pos(15,height()-140),color(WHITE),fixed(),z(1001)]);
+    add([rect(width(),150),pos(0,height()-150),color(rgb(25,28,34)),opacity(0.88),fixed(),z(1000)]);
+    const raidSprites = Object.create(null);
+    var notice = "", noticeUntil = 0;
+    function tell(message){notice=message;noticeUntil=world.elapsed+5;}
+    function currentTile(){
+      var C = worldToTile(player.pos.x,player.pos.y);
+      return TileNode.getTile(C.x,C.y);
+    }
+    function nearCamp(){
+      for(var key in grid.visible){
+        var T=grid.visible[key].tile;
+        if(T.tileType!=="camp") continue;
+        var C=T.entrancePos || tileToWorld(T.x,T.y);
+        if(Math.hypot(player.pos.x-C.x,player.pos.y-C.y)<=260) return T;
+      }
+      return null;
+    }
+    onKeyPress("n",()=>{
+      if(leaving) return;
+      if(!nearCamp()){tell("Rest at a camp to advance time.");return;}
+      world.advance(world.timeLeft);
+      tell("Rested until "+world.getTimeText()+".");
+    });
+    onKeyPress("q",()=>{
+      if(leaving) return;
+      var item = currentTile().dig(playerData);
+      tell(!item?"Already excavated.":item==="well"?"Discovered a well!":"Recovered 1 "+item+".");
+    });
+    onKeyPress("p",()=>{
+      if(leaving) return;
+      var T = currentTile();
+      if(T.pipeNetwork){tell("Pipe already installed.");return;}
+      if(playerData.inv.scrap<1){tell("A pipe needs 1 scrap. Dig or visit the market.");return;}
+      playerData.inv.scrap--;
+      T.placepipe();
+      tell("Pipe installed at ("+T.x+", "+T.y+").");
+    });
+    onKeyPress("v",()=>{
+      if(leaving) return;
+      var T=currentTile();
+      if(T.buildList.indexOf("well")===-1){tell("Stand on a well to collect water.");return;}
+      if(T.waterDay===world.day){tell("Well already collected from today.");return;}
+      T.waterDay=world.day;
+      playerData.inv.water+=3;
+      tell("Collected 3 liters of water.");
+    });
     onKeyPress("g", () => {grid.showGrid = !grid.showGrid;});
 
     // One scene-scoped handler for all generated towns and camps.
@@ -65,6 +114,12 @@ export function make(types){
         returningTile = null;
       player.z = worldDepth(player.pos.y+(player.height || 0)*player.scale.y/2,camera);
       newHUD.update();
+      updateRaidSprites(world,raidSprites,camera);
+      var T=gameData.currentTile;
+      help.text = "Q Dig | P Lay/repair pipe (1 scrap) | V Collect water | Night market: enter town | N Rest at camp | G Grid\n"+
+        "Tile ("+T.x+", "+T.y+")  |  Scrap: "+playerData.inv.scrap+"  |  Water: "+playerData.inv.water+" L  |  "+
+        (T.pipeNetwork?"Pipe active":T.pipeDamaged?"Pipe damaged":"No pipe")+"\n"+
+        world.getRaidText()+"\n"+(noticeUntil>world.elapsed?notice:world.message);
     });
   });
 }
@@ -74,20 +129,21 @@ function worldDepth(y,camera){
   return 450+Math.atan((y-camera.y)/height())*280;
 }
 
-function makePlayer(playerData){
+function makePlayer(playerData,canMove){
   const player = playerData.makePlayer(vec2(0.13));
   const SPEED = 300;
-  onButtonDown("moveUp", () => player.move(0,-SPEED));
-  onButtonDown("moveDown", () => player.move(0,SPEED));
-  onButtonDown("moveLeft", () => {player.move(-SPEED,0);player.flipX=true;});
-  onButtonDown("moveRight", () => {player.move(SPEED,0);player.flipX=false;});
+  onButtonDown("moveUp", () => {if(canMove()) player.move(0,-SPEED);});
+  onButtonDown("moveDown", () => {if(canMove()) player.move(0,SPEED);});
+  onButtonDown("moveLeft", () => {if(!canMove()) return;player.move(-SPEED,0);player.flipX=true;});
+  onButtonDown("moveRight", () => {if(!canMove()) return;player.move(SPEED,0);player.flipX=false;});
   onButtonPress("inventory", () => {
+    if(!canMove()) return;
     playerData.showInventory();
     const inventory = get("inventory")[0];
     if(inventory) inventory.use(fixed());
   });
   onGamepadStick("left", value => {
-    if(value.len()>0.15){
+    if(canMove() && value.len()>0.15){
       player.move(value.scale(SPEED));
       if(Math.abs(value.x)>0.15) player.flipX = value.x<0;
     }
@@ -146,7 +202,7 @@ function tileToWorld(x,y){
     return {x:(x+0.5)*TILE_SIZE, y:(y+0.5)*TILE_SIZE};
 }
 
-// Retain the original cactus arrangement inside the spawn area.
+// Retain the original cactus arrangement inside the authored spawn area.
 var cactusPositions = [[1316,959],[1267,901],[1315,871],[1305,836],[1248,837],[1202,947],[1302,457],[1255,496],[1192,515],[1179,472],[1176,441],[1243,468],[1262,444],[1346,522],[1319,546],[1272,598],[837,870],[908,805],[863,791],[913,903],[986,870],[933,869],[1054,777],[1127,714],[1122,670],[853,645],[972,566],[261,517],[202,598],[274,621],[242,708],[56,443],[143,413],[104,540],[194,525],[1059,349],[1120,273],[1215,256],[1171,240],[745,241],[671,264],[764,335],[588,326],[625,266],[691,369],[519,276],[495,343],[553,422],[661,358],[701,350],[488,929],[534,862],[616,932]];
 var cactusByTile = Object.create(null);
 for(var i=0;i<cactusPositions.length;i++){
@@ -220,7 +276,7 @@ export function generateAndDisplayTile(x,y,grid){
         depthObjects.push({obj:cactus,y:P[1]+(cactus.height || 0)*0.15});
     }
     grid.visible[key] = {tile:T,objects:objects,depthObjects:depthObjects,ground:ground,
-        dug:null,piped:null,well:null,markers:[],gridLines:[],showGrid:false};
+        dug:null,piped:null,well:null,damaged:null,markers:[],gridLines:[],showGrid:false};
     return T;
 }
 DesertGrid.prototype.generateAndDisplayTile = function(x,y){
@@ -241,16 +297,18 @@ DesertGrid.prototype.refreshTile = function(record){
         }
     }
     var piped = !!T.pipeNetwork, well = T.buildList.indexOf("well") !== -1;
-    if(record.dug === T.dug && record.piped === piped && record.well === well) return;
+    if(record.dug === T.dug && record.piped === piped && record.well === well && record.damaged === !!T.pipeDamaged) return;
     record.dug = T.dug;
     record.piped = piped;
     record.well = well;
+    record.damaged = !!T.pipeDamaged;
     record.ground.color = T.dug ? rgb(175,144,100) : rgb(198,178,128);
     for(var i=0;i<record.markers.length;i++) destroy(record.markers[i]);
     record.markers = [];
     var C = tileToWorld(T.x,T.y);
     if(piped) record.markers.push(add([rect(54,14,{radius:4}),pos(C.x,C.y+38),anchor("center"),
         color(rgb(90,112,120)),z(-100),"pipeMarker"]));
+    if(!piped && record.damaged) record.markers.push(add([text("BROKEN PIPE",{size:16}),pos(C.x,C.y+38),anchor("center"),color(rgb(175,45,30)),z(-98)]));
     if(well) record.markers.push(add([circle(20),pos(C.x,C.y+60),anchor("center"),
         color(rgb(48,111,143)),z(-99),"wellMarker"]));
 };
@@ -292,3 +350,27 @@ DesertGrid.prototype.destroy = function(){
     for(var key in this.visible) this.removeTile(key);
     this.bounds = null;
 };
+
+// Raid progress is simulated globally; these sprites are only the visible representation.
+function updateRaidSprites(world,sprites,camera){
+    var active=Object.create(null);
+    for(var i=0;i<world.raids.length;i++){
+        var R=world.raids[i], key=R.id;
+        var A=tileToWorld(R.guard.x,R.guard.y), B=tileToWorld(R.target.x,R.target.y);
+        var t=Math.max(0,Math.min(1,(world.elapsed-R.start)/Math.max(0.001,R.attackAt-R.start)));
+        var striking=world.elapsed>=R.attackAt;
+        var x=A.x+(B.x-A.x)*t, y=A.y+(B.y-A.y)*t;
+        if(striking){x+=Math.sin(world.elapsed*24)*9;y-=24;}
+        if(Math.abs(x-camera.x)>width()/2+100 || Math.abs(y-camera.y)>height()/2+100) continue;
+        active[key]=true;
+        if(!sprites[key]){
+            sprites[key]=add([sprite("guard"),scale(0.19),pos(x,y),anchor("center"),z(600),"raidGuard"]);
+            sprites[key].raidLabel=sprites[key].add([text("RAID",{size:90}),pos(0,-200),anchor("center"),color(rgb(255,70,60))]);
+        }
+        sprites[key].raidLabel.text=striking?"ATTACK!":"RAID";
+        sprites[key].pos=vec2(x,y);
+        sprites[key].z=worldDepth(y,camera)+1;
+        sprites[key].flipX=B.x<A.x;
+    }
+    for(var key in sprites) if(!active[key]){destroy(sprites[key]);delete sprites[key];}
+}

@@ -1,3 +1,4 @@
+import { HUD } from "../classes/hud.js";
 import { TurretA, TurretB, TurretC } from "../classes/turrets/turret.js";
 import { TrapA, TrapB, TrapC } from "../classes/traps/trap.js"
 
@@ -7,6 +8,15 @@ export function make() {
     setBackground(rgb(198, 178, 128));
     
     const player = makePlayer(playerData, gameData);
+    const world = gameData.world;
+    if(world){
+      world.startScene();
+      const hud = new HUD(playerData,world);
+      hud.add();
+      const status = add([text("",{size:20}),pos(20,height()-70),fixed(),color(WHITE),z(1001)]);
+      onKeyPress("n",()=>world.advance(world.timeLeft));
+      onUpdate(()=>{hud.update();status.text="N: Rest until next phase | "+world.getRaidText();});
+    }
   
     
     const sceneName = add([
@@ -44,12 +54,9 @@ export function make() {
     ]);
     
     const craftingTable = add([
-      // rect(400, 500, { radius: 16 }),
-      sprite("workbench"),
-      scale(0.4),
-      // color(rgb(69, 49, 25)),
+      rect(400, 500, { radius: 16 }),
+      color(rgb(69, 49, 25)),
       area(),
-      body({ isStatic: true }),
       pos(100, 600)
     ]);
     
@@ -87,24 +94,24 @@ function showCraftingMenu(playerData) {
     pos(40, 25)
   ]);
   
+  // const turretsLabel = craftingMenu.add([
+  //   text("Turrets", { size: 30 }),
+  //   pos(50, 90)
+  // ]);
+  
+  // y 175
+  
+  // Ugly thing that should be in a for loop but I'm too rushed to figure it out
+  // for(let i = 0; i < 6; i++) {
+  //   // craftingMenu.add(makeTurretContainer(vec2(50, 125 + 100 * i), i))
+    
+  // }
   // TURRET A
   let turretABox = craftingMenu.add(makeCraftContainer(vec2(50, 125)));
   turretABox.onClick(() => {
     TurretA.craft(playerData);
-  });
+  })
   
-  
-  // TURRET B
-  let turretBBox = craftingMenu.add(makeCraftContainer(vec2(50, 225)));
-  turretBBox.onClick(() => {
-    TurretB.craft(playerData);
-  });
-  
-  // TURRET C
-  let turretCBox = craftingMenu.add(makeCraftContainer(vec2(50, 325)));
-  turretCBox.onClick(() => {
-    TurretC.craft(playerData);
-  });
   
 }
 
