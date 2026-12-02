@@ -16,7 +16,7 @@ export function make() {
       hud.add();
       const status = add([text("",{size:20}),pos(20,height()-70),fixed(),color(WHITE),z(1001)]);
       onButtonPress("rest", () => world.advance(world.timeLeft));
-      onUpdate(()=>{hud.update();status.text="N / North Rest | Walk to the workbench to craft\n"+world.getRaidText();});
+      onUpdate(()=>{hud.update();status.text="N / X Rest | Walk to the workbench to craft\n"+world.getRaidText();});
     }
   
     
@@ -142,7 +142,7 @@ function showCraftingMenu(playerData) {
   
   craftingMenu.selected = 0;
   craftingMenu.rows = [];
-  craftingMenu.result = craftingMenu.add([text("Enter / South crafts the selected device", {size: 22}), pos(30, 740)]);
+  craftingMenu.result = craftingMenu.add([text("Enter / B crafts the selected device", {size: 22}), pos(30, 740)]);
   for(let i = 0; i < craftTypes.length; i++) {
     const Type = craftTypes[i];
     const cost = Object.entries(Type.recipe).map(([item, count]) => count + " " + item).join(" / ");

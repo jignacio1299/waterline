@@ -479,7 +479,7 @@ function makeGuardTower(){
     add([sprite("guard"),pos(width()/2,330),scale(0.35),anchor("center"),z(4)]);
     add([rect(900,330,{radius:12}),pos(width()/2,700),anchor("center"),color(rgb(35,39,46)),fixed(),z(1000)]);
     add([text("Guard Tower ("+G.x+", "+G.y+")",{size:40}),pos(width()/2,570),anchor("center"),fixed(),z(1001)]);
-    add([text("B / South  Pay informant ($25, -30 suspicion)\nQ / West  Steal supplies (+12 night / +20 day)\nEsc / East  Return to desert",{size:26}),
+    add([text("B  Pay informant ($25, -30 suspicion)\nQ / Y  Steal supplies (+12 night / +20 day)\nEsc / A  Return to desert",{size:26}),
       pos(width()/2,635),anchor("top"),fixed(),z(1001)]);
     const status = add([text("Actions reset each day.",{size:23}),pos(width()/2,805),anchor("center"),fixed(),z(1001)]);
     onButtonPress("informant",()=>{status.text=gameData.bribe(playerData)?gameData.message:"Need $25, suspicion, and an unused informant today.";});

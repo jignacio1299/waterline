@@ -11,6 +11,8 @@ import { TileNode, TownTile, CampTile } from "../classes/tilenode.js";
 import { init } from "./init.js";
 import { lessons } from "./tutorial.js";
 
+
+
 window.addEventListener("load", function(){
     init();
     desert.make({TileNode:TileNode, TownTile:TownTile, CampTile:CampTile});

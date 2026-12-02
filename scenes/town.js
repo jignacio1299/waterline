@@ -3,7 +3,10 @@ import { playCue, startSceneAudio } from "../scripts/sound.js";
 
 export function make() {
   scene("town", ({ playerData, gameData }) => {
-
+    
+    for (i = 0; i < 15; i++){
+      makeItem(playerData, gameData);
+    }
     setBackground(rgb(198, 178, 128));
 
     const world = gameData;
@@ -384,7 +387,7 @@ function makeBuilding(x, y, width = 200, height = 200, buildingColor = rgb(120, 
 }
 
 // Legacy pickup helper, retained for scripted town events (not spawned automatically).
-function makeItem(playerData) {
+function makeItem(playerData, gameData) {
   const itemsArr = ["rope", "battery", "scrap"];
   const scalesArr = [0.2, 0.1, 0.1];
   
@@ -408,6 +411,10 @@ function makeItem(playerData) {
   ]);
   
   newItem.onCollide("player", () => {
+    let susNumber = Math.random();
+    if (susNumber >= 0.8) {
+      gameData.suspicion+=2;
+    }
     playerData.inv[item]++;
     newItem.destroy();
   })
@@ -451,7 +458,7 @@ var NightMarket = function(playerData, world, townTile, close) {
       self.button(x + 650, Y + 3, 166, 44, "Trade  " + (index + 1), () => self.trade(index));
     })(i);
   }
-  this.label(x + 35, y + 636, "D-pad selects a row | South trades | LB toggles buy/sell", 20);
+  this.label(x + 35, y + 636, "D-pad selects a row | B trades | LB toggles buy/sell", 20);
   this.status = this.label(x + 35, y + 706, "", 22);
   this.label(x + 35, y + 765, "1-7 trade | B buy | S sell | M / RB / Esc close", 20);
   this.refresh();
