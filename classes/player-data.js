@@ -34,7 +34,7 @@ export class PlayerData {
     
   }
   
-  makePlayer(newScale = vec2(0.3)) {
+  makePlayer(newScale = vec2(0.13)) {
     if(this.gameObj) {
       this.gameObj.pos = this.spawnPos;
       this.gameObj.scale = newScale;
