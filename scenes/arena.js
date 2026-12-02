@@ -14,7 +14,6 @@ export function make() {
       pos(0, 0),
       color(BLACK),
       text("Arena", {}),
-      
     ]);
     
     loop(8, () => {
@@ -42,13 +41,12 @@ export function make() {
 
 function makePlayer(playerData, gameData) {
   const player = playerData.makePlayer(vec2(0.17));
-  
   const SPEED = 300;
   playerData.gameObj.speed = 600;
+  
   onButtonDown("moveUp", () => {
     player.move(0, -SPEED);
   });
-
   onButtonDown("moveDown", () => {
     player.move(0, SPEED);
   });
@@ -59,6 +57,34 @@ function makePlayer(playerData, gameData) {
   onButtonDown("moveRight", () => {
     player.move(SPEED, 0);
     player.flipX = false;
+  });
+  onKeyPress("inventory", () => {
+    playerData.showInventory();
+  })
+  
+  onGamepadStick("left", (value, gamepad) => {
+    player.move(value.scale(SPEED));
+  });
+  
+  let wasMoving = false;
+
+  onUpdate(() => {
+    const moving =
+      isButtonDown("moveUp") ||
+      isButtonDown("moveDown") ||
+      isButtonDown("moveLeft") ||
+      isButtonDown("moveRight");
+
+    if (moving && !wasMoving) {
+      player.play("run");
+    }
+
+    if (!moving && wasMoving) {
+      player.stop();
+      player.frame = 0;
+    }
+
+    wasMoving = moving;
   });
   
   onButtonPress("placeTurret", () => {

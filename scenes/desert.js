@@ -167,16 +167,20 @@ function makePlayer(playerData, gameData) {
   // COLLISIONS
   onCollide("player", "town1", () => {
     playerData.spawnPos = vec2(width() / 2, height() - 200);
+    console.log("town?")
+    // destroy(player)
     go("town", {playerData, gameData});
   })
   
   player.onCollide("arena", () => {
     playerData.spawnPos = vec2(width() / 2, height() / 2);
+    console.log("arena?")
     go("arena", {playerData, gameData});
   });
   
   player.onCollide("camp", () => {
     playerData.spawnPos = vec2(width() / 2, 300);
+    console.log("camp?")
     go("camp", {playerData, gameData});
   });
   

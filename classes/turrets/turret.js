@@ -6,7 +6,7 @@ export class TurretA {
     TurretA.recipe = {
       "scrap": 3,
       "battery": 1,
-      // "wires": 1
+      "wires": 1
     };
     
     for(const [mat, count] of Object.entries(TurretA.recipe)) {
@@ -105,6 +105,30 @@ export class TurretA {
 }
 
 export class TurretB extends TurretA {
+  static craft(playerData) {
+    
+    TurretB.recipe = {
+      "scrap": 6,
+      "battery": 2,
+      "wires": 3
+    };
+    
+    // Check if player has mats
+    for(const [mat, count] of Object.entries(TurretB.recipe)) {
+      if(playerData.inv[mat] < count) {
+        console.log("Not enough materials:", mat)
+        return;
+      }
+    }
+    
+    // Take mats away from playerData.inv
+    for(const [mat, count] of Object.entries(TurretB.recipe)) {
+      playerData.inv[mat] -= count;
+    }
+    
+    // Add turret to playerData
+    playerData.inv["turretB"]++;
+  }
   constructor() {
     super();
     this.model = [
@@ -124,6 +148,31 @@ export class TurretB extends TurretA {
 }
 
 export class TurretC extends TurretA {
+  static craft(playerData) {
+    
+    TurretC.recipe = {
+      "scrap": 3,
+      "battery": 1,
+      "wires": 1,
+      "nails": 5
+    };
+    
+    // Check if player has mats
+    for(const [mat, count] of Object.entries(TurretC.recipe)) {
+      if(playerData.inv[mat] < count) {
+        console.log("Not enough materials:", mat)
+        return;
+      }
+    }
+    // Take mats away from playerData.inv
+    for(const [mat, count] of Object.entries(TurretC.recipe)) {
+      playerData.inv[mat] -= count;
+    }
+    
+    // Add turret to playerData
+    playerData.inv["turretC"]++;
+  }
+  
   constructor() {
     super();
     this.model = [

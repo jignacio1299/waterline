@@ -54,10 +54,10 @@ export class PlayerData {
       "player"
     ]);
     
-    this.gameObj.onCollide("arena", () => {
-      this.spawnPos = vec2(width() / 2, height() / 2);
-      go("arena", this);
-    });
+    // this.gameObj.onCollide("arena", () => {
+    //   this.spawnPos = vec2(width() / 2, height() / 2);
+    //   go("arena", this);
+    // });
   
     return this.gameObj;
   }
