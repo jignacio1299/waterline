@@ -2,8 +2,8 @@
 export function DayNightCycle(dayLength,nightLength){
     this.day = 1;
     this.isNight = false;
-    this.dayLength = isFinite(dayLength) && dayLength > 0 ? dayLength : 90;
-    this.nightLength = isFinite(nightLength) && nightLength > 0 ? nightLength : 60;
+    this.dayLength = isFinite(dayLength) && dayLength > 0 ? dayLength : 45;
+    this.nightLength = isFinite(nightLength) && nightLength > 0 ? nightLength : 90;
     this.timeLeft = this.dayLength;
     this.elapsed = 0;
     this.twilightLength = 8;

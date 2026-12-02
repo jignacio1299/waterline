@@ -16,7 +16,7 @@ export function make() {
       hud.add();
       const status = add([text("",{size:20}),pos(20,height()-70),fixed(),color(WHITE),z(1001)]);
       onButtonPress("rest", () => world.advance(world.timeLeft));
-      onUpdate(()=>{hud.update();status.text="N / X Rest | Walk to the workbench to craft\n"+world.getRaidText();});
+      onUpdate(()=>{hud.update();status.text="\\[N\\] / X Rest | Walk to the workbench to craft\n"+world.getRaidText();});
     }
   
     

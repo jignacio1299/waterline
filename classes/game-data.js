@@ -14,7 +14,7 @@ const TUTORIAL_DAWN_PAUSE = 0.01;
 
 // Persistent world state: clock, suspicion, active pipes, and guard raids.
 var GameData = function(onGameOver, tutorialDays = 0, playerData) {
-    DayNightCycle.call(this, 10, 90); // Preserve the uploaded repository's test clock.
+    DayNightCycle.call(this, 45, 90); // Preserve the uploaded repository's test clock.
     this.world = this;
     this.dayNightCycle = this;
     this.currentTile = null;

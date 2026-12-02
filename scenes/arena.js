@@ -148,7 +148,7 @@ export function make() {
       status.text = !installed ? "No active pipe — return to the desert" : raid ?
         gameData.raidStatus(raid) + (combat ? " | Guards left: " + enemies.length : "") :
         "No active patrol. Prepare defenses or return to the desert.";
-      help.text = "1-6 or Z/X / LB/RB Select | F / RT or Enter / South Place | Space / West Attack | Esc / East Exit\n" +
+      help.text = "1-6 or \\[Z\\]/\\[X\\] / LB/RB Select | \\[F\\] / RT / B Place | \\[Esc\\] / A Exit\n" +
         "Selected: " + DEFENSE_TYPES[defenseNames[selected]].label + " (owned " + playerData.inv[defenseNames[selected]] + ") | " +
         "Traps " + defenseNames.slice(0, 3).map(n => playerData.inv[n]).join("/") +
         " | Turrets " + defenseNames.slice(3).map(n => playerData.inv[n]).join("/") +
