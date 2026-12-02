@@ -15,7 +15,7 @@ nn.on('load', () => {
   let gameData = new GameData();
 
   
-  makeGrid(); // Debug grid with coordinates
+  // Desert owns its camera and debug grid.
   //Tmap holds the tile array, gives the map sprite, etc.
   //It may be easier to have tiles be independednt nodes in a linked list so that positioning is easy and player focused, plus generating new tiles are easy
 var TileNode = function(x,y){
@@ -310,11 +310,7 @@ TownTile.prototype.OnInteract=function(){
   // TileNode.baseTile // 0, 0
   // TileNode.generateTile(0, 0);
   
-  for(let x = 0; x < 10; x++) {
-    for(let y = 0; y < 10; y++) {
-      TileNode.generateTile(x, y);
-    }
-  }
+  // The desert scene initializes the authored spawn grid before generating terrain.
   
   // for(let x = 0; x < 10; x++) {
   //   for(let y = 0; y < 10; y++) {
@@ -325,7 +321,7 @@ TownTile.prototype.OnInteract=function(){
   
   
   
-  desert.make();
+  desert.make({TileNode, TownTile, CampTile});
   town.make();
   camp.make();
   arena.make();
