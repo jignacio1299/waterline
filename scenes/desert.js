@@ -1,227 +1,294 @@
 import { HUD } from "../classes/hud.js";
-export function make() {
+
+// The map constructors are supplied by main.js, where the tile and pipe code lives.
+var TileNode, TownTile, CampTile;
+
+export function make(types){
+  TileNode = types.TileNode;
+  TownTile = types.TownTile;
+  CampTile = types.CampTile;
+  initializeSpawnGrid();
+
   scene("desert", ({playerData, gameData}) => {
-    
-    setBackground(rgb(198, 178, 128));
-    
-    const player = makePlayer(playerData, gameData);
-    
-    const sceneName = add([
-      color(BLACK),
-      text("Desert", {}),
-      "sceneName"
-    ]);
-    
-    // TOWN
-    const town1 = add([
-      // rect(150, 150, { radius: 16 }),
-      sprite("town"),
-      scale(0.9),
-      pos(160, 300),
-      color(rgb(120, 120, 120)),
-      area(),
-      anchor("center"),
-      z(1),
-      "town1",
-      "building"
-    ]);
-    
-    town1.add([
-      pos(0, 0),
-      z(0),
-      text("Town 1", {
-        size: 35,
-        align: "center"
-      }),
-      anchor("center")
-    ]);
-    
-    // ARENA
-    const arena = add([
-      rect(150, 150, { radius: 16 }),
-      pos(460, 700),
-      color(rgb(120, 120, 120)),
-      area(),
-      anchor("center"),
-      z(1),
-      "arena",
-      "building"
-    ]);
-    arena.add([
-      pos(0, 0),
-      z(0),
-      text("Arena", {
-        size: 35,
-        align: "center"
-      }),
-      anchor("center")
-    ])
-    
-    // CAMP
-    
-    const camp = add([
-      // rect(150, 150, { radius: 16 }),
-      sprite("camp"),
-      scale(0.4),
-      pos(1160, 350),
-      color(rgb(120, 120, 120)),
-      area(),
-      anchor("center"),
-      "camp",
-      "building"
-    ]);
-    camp.add([
-      pos(0, 0),
-      z(0),
-      text("Camp", {
-        size: 35 / parent.scale,
-        align: "center"
-      }),
-      anchor("center")
-    ])
-    
-    let objects = get("building", { recursive: false });
-                                    
-    for(const object of objects) {
-      object.z = object.pos.y + 20 + object.height * 1 || object.scale.y;
-      // console.log(object.z);
-    }
-    
-    // let ind = 1;
-    // objects[ind].z = objects[ind].pos.y;
-    
-    // onMousePress((button) => {
-    //   if(button === "left") {
-    //     console.log(mousePos().x, mousePos().y);
-    //     makeCactus(toWorld(mousePos()))
-    //   }
-    // })
-    // onButtonDown("mouseClick", () => {
-    //   console.log(mousePos());
-    // })
-    
-    makeCacti();
-    
-    const newHUD = new HUD(playerData, null);
+    setBackground(rgb(198,178,128));
+    // Town and camp still use their original exit code. Override its hardcoded
+    // spawn position here when returning from a location in the world map.
+    var returnPos = gameData.desertReturn;
+    var returningTile = gameData.activeLocation;
+    if(returnPos) playerData.spawnPos = vec2(returnPos.x,returnPos.y);
+    const player = makePlayer(playerData);
+    const grid = new DesertGrid();
+    const camera = returnPos ? vec2(player.pos.x,player.pos.y) : vec2(width()/2,height()/2);
+    camPos(camera);
+    grid.update(camera);
+    const startTile = worldToTile(player.pos.x,player.pos.y);
+    gameData.currentTile = TileNode.getTile(startTile.x,startTile.y);
+    gameData.desertReturn = null;
+    gameData.activeLocation = null;
+    var leaving = false;
+
+    add([pos(10,10),color(BLACK),text("Desert",{}),fixed(),z(10000),"sceneName"]);
+    const newHUD = new HUD(playerData,null);
     newHUD.add();
-    
-  // playerData.showInventory();
-  }); // End Scene
-  
-  
-  
+    onKeyPress("g", () => {grid.showGrid = !grid.showGrid;});
+
+    // One scene-scoped handler for all generated towns and camps.
+    onCollide("player","worldEntrance",(P,building) => {
+      const T = building.tileNode;
+      if(!T || leaving || T === returningTile) return;
+      const center = T.entrancePos || tileToWorld(T.x,T.y);
+      const dx = player.pos.x-center.x, dy = player.pos.y-center.y;
+      const horizontal = Math.abs(dx)>Math.abs(dy), offset = 180;
+      gameData.desertReturn = {
+        x:center.x+(horizontal?(dx<0?-offset:offset):0),
+        y:center.y+(horizontal?0:(dy<0?-offset:offset))
+      };
+      gameData.activeLocation = T;
+      leaving = true;
+      playerData.spawnPos = T.tileType === "town" ? vec2(width()/2,height()-200) : vec2(width()/2,300);
+      camPos(width()/2,height()/2);
+      go(T.tileType,{playerData,gameData});
+    });
+
+    onUpdate(() => {
+      if(leaving) return;
+      // Keep the camera still in the middle 60% of the viewport.
+      const deadX = width()*0.30, deadY = height()*0.30;
+      const dx = player.pos.x-camera.x, dy = player.pos.y-camera.y;
+      camera.x += dx>deadX ? dx-deadX : dx < -deadX ? dx+deadX : 0;
+      camera.y += dy>deadY ? dy-deadY : dy < -deadY ? dy+deadY : 0;
+      camPos(camera);
+      grid.update(camera);
+      const C = worldToTile(player.pos.x,player.pos.y);
+      gameData.currentTile = TileNode.getTile(C.x,C.y);
+      if(returningTile && returnPos && Math.hypot(player.pos.x-returnPos.x,player.pos.y-returnPos.y)>70)
+        returningTile = null;
+      player.z = worldDepth(player.pos.y+(player.height || 0)*player.scale.y/2,camera);
+      newHUD.update();
+    });
+  });
 }
 
-function makePlayer(playerData, gameData) {
+function worldDepth(y,camera){
+  // Preserve relative Y ordering, keeping world sprites below the fixed HUD.
+  return 450+Math.atan((y-camera.y)/height())*280;
+}
+
+function makePlayer(playerData){
   const player = playerData.makePlayer(vec2(0.13));
-  
-  player.scale = vec2(0.13);
-  // player.anchor = ("topleft");
-  
   const SPEED = 300;
-  // CONTROLS
-  onButtonDown("moveUp", () => {
-    player.move(0, -SPEED);
-  });
-
-  onButtonDown("moveDown", () => {
-    player.move(0, SPEED);
-  });
-  onButtonDown("moveLeft", () => {
-    player.move(-SPEED, 0);
-    player.flipX = true;
-  });
-  onButtonDown("moveRight", () => {
-    player.move(SPEED, 0);
-    player.flipX = false;
-  });
-  onKeyPress("inventory", () => {
+  onButtonDown("moveUp", () => player.move(0,-SPEED));
+  onButtonDown("moveDown", () => player.move(0,SPEED));
+  onButtonDown("moveLeft", () => {player.move(-SPEED,0);player.flipX=true;});
+  onButtonDown("moveRight", () => {player.move(SPEED,0);player.flipX=false;});
+  onButtonPress("inventory", () => {
     playerData.showInventory();
-  })
-  
-  onGamepadStick("left", (value, gamepad) => {
-    player.move(value.scale(SPEED));
+    const inventory = get("inventory")[0];
+    if(inventory) inventory.use(fixed());
   });
-  
-  let wasMoving = false;
-
+  onGamepadStick("left", value => {
+    if(value.len()>0.15){
+      player.move(value.scale(SPEED));
+      if(Math.abs(value.x)>0.15) player.flipX = value.x<0;
+    }
+  });
+  let wasMoving = false, oldX = player.pos.x, oldY = player.pos.y;
   onUpdate(() => {
-    const moving =
-      isButtonDown("moveUp") ||
-      isButtonDown("moveDown") ||
-      isButtonDown("moveLeft") ||
-      isButtonDown("moveRight");
-
-    if (moving && !wasMoving) {
-      player.play("run");
-    }
-
-    if (!moving && wasMoving) {
-      player.stop();
-      player.frame = 0;
-    }
-
+    const moving = player.pos.x!==oldX || player.pos.y!==oldY;
+    if(moving && !wasMoving) player.play("run");
+    if(!moving && wasMoving){player.stop();player.frame=0;}
+    oldX = player.pos.x;
+    oldY = player.pos.y;
     wasMoving = moving;
   });
-
-  // COLLISIONS
-  onCollide("player", "town1", () => {
-    playerData.spawnPos = vec2(width() / 2, height() - 200);
-    go("town", {playerData, gameData});
-  })
-  
-  player.onCollide("arena", () => {
-    playerData.spawnPos = vec2(width() / 2, height() / 2);
-    go("arena", {playerData, gameData});
-  });
-  
-  player.onCollide("camp", () => {
-    playerData.spawnPos = vec2(width() / 2, 300);
-    go("camp", {playerData, gameData});
-  });
-  
-  player.onUpdate(() => {
-    player.z = player.pos.y - player.height * player.scale.y / 2;
-    // console.log(player.z)
-  })
-  
   return player;
 }
 
-function makeCacti() {
-  let xArr = [1316, 1267, 1315, 1305, 1248, 1202, 1302, 1255, 1192, 1179,
-             1176, 1243, 1262, 1346, 1319, 1272, 837, 908, 863, 913, 986,
-             933, 1054, 1127, 1122, 853, 972, 261, 202, 274, 242, 56, 143,
-             104, 194, 1059, 1120, 1215, 1171, 745, 671, 764, 588, 625, 691,
-             519, 495, 553, 661, 701, 488, 534, 616];
-  let yArr = [959, 901, 871, 836, 837, 947, 457, 496, 515, 472, 441, 468,
-             444, 522, 546, 598, 870, 805, 791, 903, 870, 869, 777, 714, 670,
-             645, 566, 517, 598, 621, 708, 443, 413, 540, 525, 349, 273,
-             256, 240, 241, 264, 335, 326, 266, 369, 276, 343, 422, 358, 350, 929, 862, 932]
-  
-  for(let i = 0; i < xArr.length; i++) {
-    makeCactus(vec2(xArr[i], yArr[i]));
-  }
+// Grid generation and rendering are kept in this scene, not in a new module.
+var TILE_SIZE = 300;
+var SPAWN_COLS = 5;
+var SPAWN_ROWS = 4;
+var SPAWN_TILE = {x:2,y:2};
+
+// Authored starting map (1500 x 1200 world pixels). Coordinates are tile indices.
+var spawnLocations = function(){ return [
+    {x:0,y:1,ctor:TownTile,name:"Town 1",worldX:160,worldY:300},
+    {x:4,y:0,ctor:TownTile,name:"Town 2"},
+    {x:4,y:3,ctor:TownTile,name:"Town 3"},
+    {x:3,y:1,ctor:CampTile,name:"Camp",worldX:1160,worldY:350}
+]; };
+var spawnReady = false;
+function initializeSpawnGrid(){
+    if(spawnReady) return SPAWN_TILE;
+    var locations = spawnLocations();
+    for(var i=0;i<locations.length;i++){
+        var L = locations[i];
+        var T = TileNode.tileArr[L.x+","+L.y];
+        if(T && !(T instanceof L.ctor))
+            throw new Error("Initialize the spawn grid before generating terrain: "+L.name);
+        if(!T) T = new L.ctor(L.x,L.y);
+        T.locationName = L.name;
+        if(L.worldX !== undefined) T.entrancePos = {x:L.worldX,y:L.worldY};
+    }
+    for(var x=0;x<SPAWN_COLS;x++){
+        for(var y=0;y<SPAWN_ROWS;y++){
+            if(!TileNode.tileArr[x+","+y]) new TileNode(x,y);
+        }
+    }
+    spawnReady = true;
+    return SPAWN_TILE;
 }
 
-function makeCactus(newPos) {
-  // let x = ;
-  // let y = ;
-  // console.log(x, y)
-  const newCactus = add([
-    sprite("cactus"),
-    pos(newPos),
-    scale(0.15),
-    // anchor("center"),
-    // area(),
-    // body({ isStatic: true }),
-    // z(y + height),
-
-    "cactus"
-  ]);
-  
-  newCactus.z = newCactus.pos.y;
-  newCactus.flipX = Math.trunc(newCactus.pos.x + newCactus.pos.y) % 2;
-  
-  // console.log("Cactus", newCactus.z)
+function worldToTile(x,y){
+    return {x:Math.floor(x/TILE_SIZE), y:Math.floor(y/TILE_SIZE)};
 }
+function tileToWorld(x,y){
+    return {x:(x+0.5)*TILE_SIZE, y:(y+0.5)*TILE_SIZE};
+}
+
+// Retain the original cactus arrangement inside the authored spawn area.
+var cactusPositions = [[1316,959],[1267,901],[1315,871],[1305,836],[1248,837],[1202,947],[1302,457],[1255,496],[1192,515],[1179,472],[1176,441],[1243,468],[1262,444],[1346,522],[1319,546],[1272,598],[837,870],[908,805],[863,791],[913,903],[986,870],[933,869],[1054,777],[1127,714],[1122,670],[853,645],[972,566],[261,517],[202,598],[274,621],[242,708],[56,443],[143,413],[104,540],[194,525],[1059,349],[1120,273],[1215,256],[1171,240],[745,241],[671,264],[764,335],[588,326],[625,266],[691,369],[519,276],[495,343],[553,422],[661,358],[701,350],[488,929],[534,862],[616,932]];
+var cactusByTile = Object.create(null);
+for(var i=0;i<cactusPositions.length;i++){
+    var P = cactusPositions[i], C = worldToTile(P[0],P[1]);
+    var key = C.x+","+C.y;
+    (cactusByTile[key] || (cactusByTile[key] = [])).push(P);
+}
+function tileHash(x,y){
+    var h = Math.imul(x,374761393) ^ Math.imul(y,668265263);
+    h = Math.imul(h ^ (h >>> 13),1274126177);
+    return (h ^ (h >>> 16)) >>> 0;
+}
+function cactusFor(T){
+    if(T.x>=0 && T.x<SPAWN_COLS && T.y>=0 && T.y<SPAWN_ROWS)
+        return cactusByTile[T.x+","+T.y] || [];
+    var h = tileHash(T.x,T.y);
+    if(T.tileType !== "default" || h%3===0) return [];
+    return [[T.x*TILE_SIZE+35+h%220,T.y*TILE_SIZE+35+(h>>>9)%220]];
+}
+
+// Only the visible grid and a small margin have KAPLAY objects. TileNode data persists.
+var DesertGrid = function(){
+    this.visible = Object.create(null);
+    this.bounds = null;
+    this.margin = 1;
+    this.showGrid = false;
+};
+
+// Main bridge between the data model and KAPLAY; does not create duplicate sprites.
+export function generateAndDisplayTile(x,y,grid){
+    var T = TileNode.getTile(x,y);
+    var key = x+","+y;
+    if(grid.visible[key]) return T;
+    var center = T.entrancePos || tileToWorld(x,y), objects = [], depthObjects = [];
+    var ground = add([rect(TILE_SIZE,TILE_SIZE),pos(x*TILE_SIZE,y*TILE_SIZE),
+        color(rgb(198,178,128)),z(-10000),"worldTile"]);
+    objects.push(ground);
+    var building = null, scaleVal = 1, label = T.locationName;
+    switch(T.tileType){
+        case "town":
+            scaleVal = 0.9;
+            label = label || "Town ("+x+", "+y+")";
+            building = add([sprite("town"),scale(scaleVal),pos(center.x,center.y),anchor("center"),
+                area(),color(rgb(120,120,120)),z(0),"building","worldEntrance"]);
+            break;
+        case "camp":
+            scaleVal = 0.4;
+            label = label || "Camp";
+            building = add([sprite("camp"),scale(scaleVal),pos(center.x,center.y),anchor("center"),
+                area(),color(rgb(120,120,120)),z(0),"building","worldEntrance"]);
+            break;
+        case "guardpost":
+            scaleVal = 0.22;
+            label = label || "Guardpost";
+            building = add([sprite("guard"),scale(scaleVal),pos(center.x,center.y),anchor("center"),
+                z(0),"building","guardpost"]);
+            break;
+    }
+    if(building){
+        building.tileNode = T;
+        building.add([pos(0,0),text(label,{size:28/scaleVal,align:"center"}),anchor("center"),z(1)]);
+        objects.push(building);
+        depthObjects.push({obj:building,y:center.y+(building.height || 0)*scaleVal/2});
+    }
+    var plants = cactusFor(T);
+    for(var i=0;i<plants.length;i++){
+        var P = plants[i];
+        var cactus = add([sprite("cactus"),pos(P[0],P[1]),scale(0.15),z(0),"cactus"]);
+        cactus.flipX = ((P[0]+P[1])%2) !== 0;
+        objects.push(cactus);
+        depthObjects.push({obj:cactus,y:P[1]+(cactus.height || 0)*0.15});
+    }
+    grid.visible[key] = {tile:T,objects:objects,depthObjects:depthObjects,ground:ground,
+        dug:null,piped:null,well:null,markers:[],gridLines:[],showGrid:false};
+    return T;
+}
+DesertGrid.prototype.generateAndDisplayTile = function(x,y){
+    return generateAndDisplayTile(x,y,this);
+};
+
+// Reflect changes to persistent tile data without regenerating the tile or its buildings.
+DesertGrid.prototype.refreshTile = function(record){
+    var T = record.tile;
+    if(record.showGrid !== this.showGrid){
+        for(var i=0;i<record.gridLines.length;i++) destroy(record.gridLines[i]);
+        record.gridLines = [];
+        record.showGrid = this.showGrid;
+        if(this.showGrid){
+            var x = T.x*TILE_SIZE, y = T.y*TILE_SIZE;
+            record.gridLines.push(add([rect(TILE_SIZE,2),pos(x,y),color(rgb(155,135,96)),z(-9999)]));
+            record.gridLines.push(add([rect(2,TILE_SIZE),pos(x,y),color(rgb(155,135,96)),z(-9999)]));
+        }
+    }
+    var piped = !!T.pipeNetwork, well = T.buildList.indexOf("well") !== -1;
+    if(record.dug === T.dug && record.piped === piped && record.well === well) return;
+    record.dug = T.dug;
+    record.piped = piped;
+    record.well = well;
+    record.ground.color = T.dug ? rgb(175,144,100) : rgb(198,178,128);
+    for(var i=0;i<record.markers.length;i++) destroy(record.markers[i]);
+    record.markers = [];
+    var C = tileToWorld(T.x,T.y);
+    if(piped) record.markers.push(add([rect(54,14,{radius:4}),pos(C.x,C.y+38),anchor("center"),
+        color(rgb(90,112,120)),z(-100),"pipeMarker"]));
+    if(well) record.markers.push(add([circle(20),pos(C.x,C.y+60),anchor("center"),
+        color(rgb(48,111,143)),z(-99),"wellMarker"]));
+};
+DesertGrid.prototype.removeTile = function(key){
+    var record = this.visible[key];
+    for(var i=0;i<record.objects.length;i++) destroy(record.objects[i]);
+    for(var j=0;j<record.markers.length;j++) destroy(record.markers[j]);
+    for(var k=0;k<record.gridLines.length;k++) destroy(record.gridLines[k]);
+    delete this.visible[key];
+};
+DesertGrid.prototype.update = function(camera){
+    var m = this.margin;
+    var left = Math.floor((camera.x-width()/2)/TILE_SIZE)-m;
+    var right = Math.floor((camera.x+width()/2)/TILE_SIZE)+m;
+    var top = Math.floor((camera.y-height()/2)/TILE_SIZE)-m;
+    var bottom = Math.floor((camera.y+height()/2)/TILE_SIZE)+m;
+    var bounds = [left,right,top,bottom].join(",");
+    if(bounds !== this.bounds){
+        this.bounds = bounds;
+        for(var key in this.visible){
+            var T = this.visible[key].tile;
+            if(T.x<left || T.x>right || T.y<top || T.y>bottom) this.removeTile(key);
+        }
+        for(var x=left;x<=right;x++){
+            for(var y=top;y<=bottom;y++) this.generateAndDisplayTile(x,y);
+        }
+    }
+    // Depth values relative to the camera keep screen-fixed HUD above the world.
+    for(var key in this.visible){
+        var R = this.visible[key];
+        this.refreshTile(R);
+        for(var i=0;i<R.depthObjects.length;i++){
+            var D = R.depthObjects[i];
+            D.obj.z = worldDepth(D.y,camera);
+        }
+    }
+};
+DesertGrid.prototype.destroy = function(){
+    for(var key in this.visible) this.removeTile(key);
+    this.bounds = null;
+};
