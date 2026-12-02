@@ -1,20 +1,9 @@
 # waterline
 
-## Run locally
 
-Extract the archive. Open a terminal in `waterline-main` and run `py -m http.server 8000` on Windows or `python3 -m http.server 8000` on macOS or Linux. Open [localhost:8000](http://localhost:8000/) to reach the main menu. The archive includes KAPLAY 3001.0.19 and all the game assets.
-
-Choose **Play** on the main menu or press **C**. The interface uses Comic Sans MS when installed and includes a portable [Comic Neue](https://github.com/crozynski/comicneue) fallback.
-
-## First ten days
-
-Each in-game day has one lesson. Walk around and try the lesson, then press **C**, click **Next day**, or click the left stick (**L3**) to move to the next dawn. The town, camp, night market, and practice arena work during the tutorial. A starter well lies just east of Town 1, and your bag contains materials for two pipes and a Turret A.
-
-The starter fence keeps you near the first three towns. Finish Day 10 to lift the barrier at the start of Day 11. Suspicion and guard raids begin after the barrier opens.
 
 ## Controls
 
-Controller directions refer to the physical button positions. South is A on Xbox and B on Nintendo. East is B on Xbox and A on Nintendo.
 
 | Action | Keyboard | Standard controller |
 | --- | --- | --- |
