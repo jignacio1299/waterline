@@ -1,3 +1,10 @@
+import { showTutorial } from "../scripts/tutorial.js";
+
+// KAPLAY interprets words in square brackets as markup. Escape literal labels.
+export function plainText(value) {
+  return String(value).replaceAll("\\", "\\\\").replaceAll("[", "\\[");
+}
+
 export class HUD {
   constructor(playerData, dayNightCycle) {
     this.playerData = playerData;
@@ -62,6 +69,7 @@ export class HUD {
     );
 
     this.update();
+    showTutorial(this.dayNightCycle);
 
     return this;
   }
@@ -76,7 +84,7 @@ export class HUD {
     this.moneyText.text = "Money: " + this.playerData.money;
 
     var W = this.dayNightCycle;
-    this.suspicionText.text = "Suspicion: " + (W ? W.suspicion : 0) + "/100";
+    this.suspicionText.text = W ? "Suspicion: " + W.suspicion + "/" + W.suspicionLimit : "Suspicion: 0";
     this.suspicionText.color = W && W.suspicion >= W.raidThreshold ? rgb(255,115,95) : WHITE;
     this.timeText.text = W ? W.getTimeText() : "Day 1";
   }
@@ -87,3 +95,4 @@ export class HUD {
     }
   }
 }
+

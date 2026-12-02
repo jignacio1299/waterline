@@ -2,10 +2,8 @@
 export function DayNightCycle(dayLength,nightLength){
     this.day = 1;
     this.isNight = false;
-    // this.dayLength = isFinite(dayLength) && dayLength > 0 ? dayLength : 90;
-  this.dayLength = 10
-    // this.nightLength = isFinite(nightLength) && nightLength > 0 ? nightLength : 60;
-  this.nightLength = 90;
+    this.dayLength = isFinite(dayLength) && dayLength > 0 ? dayLength : 90;
+    this.nightLength = isFinite(nightLength) && nightLength > 0 ? nightLength : 60;
     this.timeLeft = this.dayLength;
     this.elapsed = 0;
     this.twilightLength = 8;
@@ -19,19 +17,19 @@ DayNightCycle.prototype.atDusk = function(){};
 
 DayNightCycle.prototype.advance = function(seconds){
     if(!isFinite(seconds) || seconds <= 0) return;
-    while(seconds > 0){
+    while(seconds > 1e-9){
         var step = Math.min(seconds,this.timeLeft,Math.max(0,this.nextEventTime()-this.elapsed));
         this.elapsed += step;
         this.timeLeft -= step;
         seconds -= step;
         this.onAdvance();
-        if(this.timeLeft <= 0){
+        if(this.timeLeft <= 1e-9){
             this.isNight = !this.isNight;
             this.timeLeft = this.isNight ? this.nightLength : this.dayLength;
             if(this.isNight) this.atDusk();
             else{
                 this.day++;
-                this.atDawn();
+                if(this.atDawn() === false) return;
             }
         }
     }

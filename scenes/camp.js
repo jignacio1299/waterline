@@ -1,6 +1,6 @@
 import { HUD } from "../classes/hud.js";
-import { TurretA, TurretB, TurretC } from "../classes/turrets/turret.js";
-import { TrapA, TrapB, TrapC } from "../classes/traps/trap.js"
+import { DEFENSE_TYPES } from "../classes/game-data.js";
+import { playCue, startSceneAudio } from "../scripts/sound.js";
 
 export function make() {
   scene("camp", ({playerData, gameData}) => {
@@ -8,14 +8,15 @@ export function make() {
     setBackground(rgb(198, 178, 128));
     
     const player = makePlayer(playerData, gameData);
-    const world = gameData.world;
+    const world = gameData;
     if(world){
       world.startScene();
+      startSceneAudio(player,world);
       const hud = new HUD(playerData,world);
       hud.add();
       const status = add([text("",{size:20}),pos(20,height()-70),fixed(),color(WHITE),z(1001)]);
-      onKeyPress("n",()=>world.advance(world.timeLeft));
-      onUpdate(()=>{hud.update();status.text="N: Rest until next phase | "+world.getRaidText();});
+      onButtonPress("rest", () => world.advance(world.timeLeft));
+      onUpdate(()=>{hud.update();status.text="N / North Rest | Walk to the workbench to craft\n"+world.getRaidText();});
     }
   
     
@@ -30,7 +31,6 @@ export function make() {
       pos(width() / 2 + 50, height() / 2 + 200),
       sprite("campfire"),
       anchor("center"),
-      body({ isStatic: true }),
       scale(0.1)
     ]);
     
@@ -41,7 +41,7 @@ export function make() {
       scale(0.60)
     ]);
     
-    const exit = add([
+    add([
       rect(200, 100),
       pos(width() / 2 - 100, 0),
 
@@ -49,7 +49,6 @@ export function make() {
       opacity(0.1),
       
       area(),
-      body(),
       "exit"
     ]);
     
@@ -59,9 +58,10 @@ export function make() {
       area(),
       pos(100, 600)
     ]);
+    craftingTable.add([text("Workbench", {size: 32}), pos(200, 42), anchor("center"), color(WHITE)]);
     
     craftingTable.onCollide("player", () => {
-      playerData.showInventory();
+      playerData.showInventory(false);
       showCraftingMenu(playerData);
     });
     craftingTable.onCollideEnd("player", () => {
@@ -69,14 +69,51 @@ export function make() {
       hideCraftingMenu();
     });
     
-    // TurretA.craft(playerData);
+    // Keyboard/controller selection mirrors the six clickable crafting rows.
+    onButtonPress("inventory", () => playerData.showInventory());
+    onButtonPress("previousDefense", () => selectCraft(-1));
+    onButtonPress("nextDefense", () => selectCraft(1));
+    onButtonPress("confirm", () => craftSelected(playerData));
+    onButtonPress("craftTrap", () => craftSelected(playerData));
+    onButtonPress("back", () => { playerData.hideInventory(); hideCraftingMenu(); });
+    for(let i = 0; i < 6; i++) onKeyPress(String(i + 1), () => {
+      const menu = get("crafting")[0];
+      if(menu) { menu.selected = i; craftSelected(playerData); }
+    });
     
     // playerData.showInventory();
     
   }) // END SCENE
 }
 
+// Keep the workbench labels and costs in sync with the actual recipes.
+const craftTypes = Object.values(DEFENSE_TYPES);
+
+function refreshCraftingMenu(menu) {
+  for(let i = 0; i < menu.rows.length; i++) {
+    menu.rows[i].color = i === menu.selected ? rgb(90, 125, 105) : rgb(120, 120, 120);
+  }
+}
+
+function selectCraft(delta) {
+  const menu = get("crafting")[0];
+  if(!menu) return;
+  menu.selected = (menu.selected + delta + craftTypes.length) % craftTypes.length;
+  refreshCraftingMenu(menu);
+}
+
+function craftSelected(playerData) {
+  const menu = get("crafting")[0];
+  if(!menu) return;
+  const Type = craftTypes[menu.selected];
+  const crafted = Type.craft(playerData);
+  if(crafted) playCue("craft");
+  menu.result.text = crafted ? "Crafted " + Type.label : "Not enough materials";
+  refreshCraftingMenu(menu);
+}
+
 function showCraftingMenu(playerData) {
+  if(get("crafting").length) return;
   const craftingMenu = add([
     rect(width() / 2 - 150, height() - 400, { radius: 50 }),
     pos(width() / 2 + 50, 200),
@@ -85,6 +122,7 @@ function showCraftingMenu(playerData) {
     outline(4, { color: BLACK }),
     opacity(0.9),
     z(1000000),
+    fixed(),
 
     "crafting"
   ]);
@@ -94,25 +132,20 @@ function showCraftingMenu(playerData) {
     pos(40, 25)
   ]);
   
-  // const turretsLabel = craftingMenu.add([
-  //   text("Turrets", { size: 30 }),
-  //   pos(50, 90)
-  // ]);
-  
-  // y 175
-  
-  // Ugly thing that should be in a for loop but I'm too rushed to figure it out
-  // for(let i = 0; i < 6; i++) {
-  //   // craftingMenu.add(makeTurretContainer(vec2(50, 125 + 100 * i), i))
-    
-  // }
-  // TURRET A
-  let turretABox = craftingMenu.add(makeCraftContainer(vec2(50, 125)));
-  turretABox.onClick(() => {
-    TurretA.craft(playerData);
-  })
-  
-  
+  craftingMenu.selected = 0;
+  craftingMenu.rows = [];
+  craftingMenu.result = craftingMenu.add([text("Enter / South crafts the selected device", {size: 22}), pos(30, 740)]);
+  for(let i = 0; i < craftTypes.length; i++) {
+    const Type = craftTypes[i];
+    const cost = Object.entries(Type.recipe).map(([item, count]) => count + " " + item).join(" / ");
+    const row = craftingMenu.add(makeCraftContainer(vec2(30, 90 + 105 * i)));
+    row.add([text((i + 1) + ". " + Type.label, {size: 23}), pos(12, 12), color(WHITE)]);
+    row.add([text(cost, {size: 17}), pos(12, 50), color(WHITE)]);
+    row.onClick(() => { craftingMenu.selected = i; craftSelected(playerData); });
+    craftingMenu.rows.push(row);
+  }
+  refreshCraftingMenu(craftingMenu);
+
 }
 
 function makeCraftContainer(newPos) {
@@ -145,7 +178,6 @@ function makePlayer(playerData, gameData) {
   const player = playerData.makePlayer(vec2(0.17));
   
   const SPEED = 500;
-  playerData.gameObj.speed = 600;
   onButtonDown("moveUp", () => {
     player.move(0, -SPEED);
   });
@@ -162,14 +194,21 @@ function makePlayer(playerData, gameData) {
     player.flipX = false;
   });
   
+  onGamepadStick("left", value => {
+    if(value.len() > 0.15) {
+      player.move(value.scale(SPEED));
+      if(Math.abs(value.x) > 0.15) player.flipX = value.x < 0;
+    }
+  });
+  let oldX = player.pos.x, oldY = player.pos.y;
   let wasMoving = false;
 
   onUpdate(() => {
-    const moving =
-      isButtonDown("moveUp") ||
-      isButtonDown("moveDown") ||
-      isButtonDown("moveLeft") ||
-      isButtonDown("moveRight");
+    player.pos.x = Math.max(50, Math.min(width() - 50, player.pos.x));
+    player.pos.y = Math.max(100, Math.min(height() - 100, player.pos.y));
+    const moving = player.pos.x !== oldX || player.pos.y !== oldY;
+    oldX = player.pos.x;
+    oldY = player.pos.y;
 
     if (moving && !wasMoving) {
       player.play("run");
@@ -185,9 +224,8 @@ function makePlayer(playerData, gameData) {
   
   
   player.onCollide("exit", () => {
-    playerData.spawnPos = vec2(1150, 150);
+    playerData.hideInventory();
     go("desert", ({playerData, gameData}))
   });
-  
-  
+  return player;
 }

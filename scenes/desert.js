@@ -1,42 +1,58 @@
-import { HUD } from "../classes/hud.js";
+import { HUD, plainText } from "../classes/hud.js";
+import { playCue, startSceneAudio } from "../scripts/sound.js";
 
-// The map constructors are supplied by main.js, where the tile and pipe code lives.
+// main.js supplies the tile constructors before the map generates any terrain.
 var TileNode, TownTile, CampTile;
 
 export function make(types){
   TileNode = types.TileNode;
   TownTile = types.TownTile;
   CampTile = types.CampTile;
-  initializeSpawnGrid();
 
   scene("desert", ({playerData, gameData}) => {
+    initializeSpawnGrid(gameData);
     setBackground(rgb(198,178,128));
     // Town and camp still use their original exit code. Override its hardcoded
     // spawn position here when returning from a location in the world map.
     var returnPos = gameData.desertReturn;
     var returningTile = gameData.activeLocation;
+    var leaving = false;
     if(returnPos) playerData.spawnPos = vec2(returnPos.x,returnPos.y);
     const world = gameData.world;
     const player = makePlayer(playerData, () => !leaving);
+    const limits = starterLimits(player);
+    var barrier = world.inTutorial() ? drawStarterBarrier() : null;
+    if(barrier) stayInsideStarter(player,limits);
     const grid = new DesertGrid();
     const camera = returnPos ? vec2(player.pos.x,player.pos.y) : vec2(width()/2,height()/2);
-    camPos(camera);
+    setCamPos(camera);
     grid.update(camera);
+    clearEntranceLock();
     const startTile = worldToTile(player.pos.x,player.pos.y);
     gameData.currentTile = TileNode.getTile(startTile.x,startTile.y);
     gameData.desertReturn = null;
     gameData.activeLocation = null;
-    var leaving = false;
+    world.followPlayer(player.pos);
 
-    add([pos(10,10),color(BLACK),text("Desert",{}),fixed(),z(10000),"sceneName"]);
+    add([pos(36,30),color(BLACK),text("Desert",{}),fixed(),z(10000),"sceneName"]);
     const newHUD = new HUD(playerData,world);
     newHUD.add();
     world.startScene();
+    startSceneAudio(player,world);
     const help = add([text("",{size:20}),pos(15,height()-140),color(WHITE),fixed(),z(1001)]);
     add([rect(width(),150),pos(0,height()-150),color(rgb(25,28,34)),opacity(0.88),fixed(),z(1000)]);
     const raidSprites = Object.create(null);
     var notice = "", noticeUntil = 0;
     function tell(message){notice=message;noticeUntil=world.elapsed+5;}
+    function clearEntranceLock(){
+      if(!returningTile) return;
+      var entrance = grid.visible[returningTile.x+","+returningTile.y]?.building;
+      // Only suppress re-entry while the player's centered collider overlaps the entrance.
+      if(!entrance ||
+        Math.abs(player.pos.x-entrance.pos.x)>=(player.width*player.scale.x+entrance.width*entrance.scale.x)/2 ||
+        Math.abs(player.pos.y-entrance.pos.y)>=(player.height*player.scale.y+entrance.height*entrance.scale.y)/2)
+        returningTile = null;
+    }
     function currentTile(){
       var C = worldToTile(player.pos.x,player.pos.y);
       return TileNode.getTile(C.x,C.y);
@@ -50,78 +66,118 @@ export function make(types){
       }
       return null;
     }
-    onKeyPress("n",()=>{
+    onButtonPress("rest",()=>{
       if(leaving) return;
       if(!nearCamp()){tell("Rest at a camp to advance time.");return;}
       world.advance(world.timeLeft);
       tell("Rested until "+world.getTimeText()+".");
     });
-    onKeyPress("q",()=>{
+    onButtonPress("dig",()=>{
       if(leaving) return;
       var item = currentTile().dig(playerData);
+      if(item) playCue("dig");
       tell(!item?"Already excavated.":item==="well"?"Discovered a well!":"Recovered 1 "+item+".");
     });
-    onKeyPress("p",()=>{
+    onButtonPress("pipe",()=>{
       if(leaving) return;
       var T = currentTile();
       if(T.pipeNetwork){tell("Pipe already installed.");return;}
       if(playerData.inv.scrap<1){tell("A pipe needs 1 scrap. Dig or visit the market.");return;}
-      playerData.inv.scrap--;
-      T.placepipe();
+      if(T.placepipe()){
+        playerData.inv.scrap--;
+        playCue("place");
+      }
       tell("Pipe installed at ("+T.x+", "+T.y+").");
     });
-    onKeyPress("v",()=>{
+    onButtonPress("water",()=>{
       if(leaving) return;
       var T=currentTile();
       if(T.buildList.indexOf("well")===-1){tell("Stand on a well to collect water.");return;}
-      if(T.waterDay===world.day){tell("Well already collected from today.");return;}
-      T.waterDay=world.day;
-      playerData.inv.water+=3;
-      tell("Collected 3 liters of water.");
+      var liters = T.collectWater(playerData);
+      if(liters) playCue("water");
+      tell(liters ? "Collected "+liters+" L. Well reserve: "+T.wellStock+" L." : "Well is empty. Wait for it to refill.");
     });
-    onKeyPress("g", () => {grid.showGrid = !grid.showGrid;});
+    onButtonPress("grid", () => {grid.showGrid = !grid.showGrid;});
 
-    // One scene-scoped handler for all generated towns and camps.
+    // A nearby threatened pipe takes precedence over a quiet pipe on this tile.
+    onButtonPress("defend",()=>{
+      if(leaving) return;
+      var standingTile = currentTile(), T = standingTile;
+      if(!world.raidFor(T)){
+        var closest = 180;
+        for(var R of world.raids){
+          var C = tileToWorld(R.target.x,R.target.y);
+          var distance = Math.hypot(player.pos.x-C.x,player.pos.y-C.y-38);
+          if(distance <= closest && R.target.pipeNetwork){T=R.target;closest=distance;}
+        }
+      }
+      if(!T.pipeNetwork){tell("Stand on an installed pipe or near a threatened pipe to defend.");return;}
+      if(!world.canDefend(T)){tell("Defense opens at suspicion "+world.raidThreshold+" or during a raid.");return;}
+      world.defenseTarget = T;
+      world.arenaReturn = "desert";
+      world.desertReturn = {x:player.pos.x,y:player.pos.y};
+      world.activeLocation = standingTile;
+      world.followPlayer(player.pos);
+      playerData.hideInventory();
+      leaving = true;
+      go("arena",{playerData,gameData});
+    });
+
+    // One scene-scoped handler for generated towns, camps, and guard towers.
     onCollide("player","worldEntrance",(P,building) => {
       const T = building.tileNode;
       if(!T || leaving || T === returningTile) return;
       const center = T.entrancePos || tileToWorld(T.x,T.y);
       const dx = player.pos.x-center.x, dy = player.pos.y-center.y;
       const horizontal = Math.abs(dx)>Math.abs(dy), offset = 180;
-      gameData.desertReturn = {
+      const landing = {
         x:center.x+(horizontal?(dx<0?-offset:offset):0),
         y:center.y+(horizontal?0:(dy<0?-offset:offset))
       };
+      // Return from a town on the inside if the approach side is outside the fence.
+      if(world.inTutorial()){
+        if(landing.x<limits.left || landing.x>limits.right) landing.x = 2*center.x-landing.x;
+        if(landing.y<limits.top || landing.y>limits.bottom) landing.y = 2*center.y-landing.y;
+      }
+      gameData.desertReturn = landing;
       gameData.activeLocation = T;
+      world.followPlayer(player.pos);
+      playerData.hideInventory();
       leaving = true;
       playerData.spawnPos = T.tileType === "town" ? vec2(width()/2,height()-200) : vec2(width()/2,300);
-      camPos(width()/2,height()/2);
+      setCamPos(width()/2,height()/2);
       go(T.tileType,{playerData,gameData});
     });
 
     onUpdate(() => {
       if(leaving) return;
+      if(barrier){
+        if(world.inTutorial()) stayInsideStarter(player,limits);
+        else {barrier.destroy();barrier=null;}
+      }
+      world.followPlayer(player.pos);
       // Keep the camera still in the middle 60% of the viewport.
       const deadX = width()*0.30, deadY = height()*0.30;
       const dx = player.pos.x-camera.x, dy = player.pos.y-camera.y;
       camera.x += dx>deadX ? dx-deadX : dx < -deadX ? dx+deadX : 0;
       camera.y += dy>deadY ? dy-deadY : dy < -deadY ? dy+deadY : 0;
-      camPos(camera);
+      setCamPos(camera);
       grid.update(camera);
       const C = worldToTile(player.pos.x,player.pos.y);
       gameData.currentTile = TileNode.getTile(C.x,C.y);
-      if(returningTile && returnPos && Math.hypot(player.pos.x-returnPos.x,player.pos.y-returnPos.y)>70)
-        returningTile = null;
+      clearEntranceLock();
       player.z = worldDepth(player.pos.y+(player.height || 0)*player.scale.y/2,camera);
       newHUD.update();
       updateRaidSprites(world,raidSprites,camera);
       var T=gameData.currentTile;
-      help.text = "Q Dig | P Lay/repair pipe (1 scrap) | V Collect water | Night market: enter town | N Rest at camp | G Grid\n"+
+      help.text = "Q Dig | P Lay/repair pipe (1 scrap) | V Collect water | F / RT Defend pipe | N Rest at camp | G Grid\n"+
         "Tile ("+T.x+", "+T.y+")  |  Scrap: "+playerData.inv.scrap+"  |  Water: "+playerData.inv.water+" L  |  "+
-        (T.pipeNetwork?"Pipe active":T.pipeDamaged?"Pipe damaged":"No pipe")+"\n"+
-        world.getRaidText()+"\n"+(noticeUntil>world.elapsed?notice:world.message);
+        (T.pipeNetwork?"Pipe active":T.pipeDamaged?"Pipe damaged":"No pipe")+
+        (T.tileType==="town"?"  |  Town: "+T.waterStock+" L, "+T.wellCount+" wells":"")+"\n"+
+        plainText(world.getRaidText())+"\n"+plainText(noticeUntil>world.elapsed?notice:world.message);
     });
   });
+  makeGuardTower();
 }
 
 function worldDepth(y,camera){
@@ -139,8 +195,6 @@ function makePlayer(playerData,canMove){
   onButtonPress("inventory", () => {
     if(!canMove()) return;
     playerData.showInventory();
-    const inventory = get("inventory")[0];
-    if(inventory) inventory.use(fixed());
   });
   onGamepadStick("left", value => {
     if(canMove() && value.len()>0.15){
@@ -165,6 +219,8 @@ var TILE_SIZE = 300;
 var SPAWN_COLS = 5;
 var SPAWN_ROWS = 4;
 var SPAWN_TILE = {x:2,y:2};
+var FENCE_INSET = 14;
+var FENCE_THICKNESS = 11;
 
 // Authored starting map (1500 x 1200 world pixels). Coordinates are tile indices.
 var spawnLocations = function(){ return [
@@ -173,9 +229,9 @@ var spawnLocations = function(){ return [
     {x:4,y:3,ctor:TownTile,name:"Town 3"},
     {x:3,y:1,ctor:CampTile,name:"Camp",worldX:1160,worldY:350}
 ]; };
-var spawnReady = false;
-function initializeSpawnGrid(){
-    if(spawnReady) return SPAWN_TILE;
+var spawnMap = null;
+function initializeSpawnGrid(world){
+    if(spawnMap === TileNode.tileArr) return SPAWN_TILE;
     var locations = spawnLocations();
     for(var i=0;i<locations.length;i++){
         var L = locations[i];
@@ -191,8 +247,36 @@ function initializeSpawnGrid(){
             if(!TileNode.tileArr[x+","+y]) new TileNode(x,y);
         }
     }
-    spawnReady = true;
+    if(world.inTutorial()){
+        // Supply one known well next to Town 1 so the pipe lesson can be tried immediately.
+        var well = TileNode.tileArr["1,1"];
+        well.dug = true;
+        well.createWell();
+    }
+    spawnMap = TileNode.tileArr;
     return SPAWN_TILE;
+}
+
+function drawStarterBarrier(){
+    var inset = FENCE_INSET, thick = FENCE_THICKNESS;
+    var w = SPAWN_COLS*TILE_SIZE-2*inset, h = SPAWN_ROWS*TILE_SIZE-2*inset;
+    var fence = add([pos(inset,inset),z(-200),"tutorialBarrier"]);
+    var rails = [[0,0,w,thick],[0,h-thick,w,thick],[0,0,thick,h],[w-thick,0,thick,h]];
+    for(var [x,y,rw,rh] of rails){
+        fence.add([rect(rw,rh),pos(x,y),color(rgb(126,78,52)),outline(2,{color:rgb(75,48,36)})]);
+    }
+    return fence;
+}
+
+function starterLimits(player){
+    var edgeX = FENCE_INSET+FENCE_THICKNESS+player.width*player.scale.x/2;
+    var edgeY = FENCE_INSET+FENCE_THICKNESS+player.height*player.scale.y/2;
+    return {left:edgeX,right:SPAWN_COLS*TILE_SIZE-edgeX,top:edgeY,bottom:SPAWN_ROWS*TILE_SIZE-edgeY};
+}
+
+function stayInsideStarter(player,limits){
+    player.pos.x = Math.max(limits.left,Math.min(limits.right,player.pos.x));
+    player.pos.y = Math.max(limits.top,Math.min(limits.bottom,player.pos.y));
 }
 
 function worldToTile(x,y){
@@ -256,14 +340,14 @@ export function generateAndDisplayTile(x,y,grid){
             break;
         case "guardpost":
             scaleVal = 0.22;
-            label = label || "Guardpost";
+            label = label || "Guard Tower";
             building = add([sprite("guard"),scale(scaleVal),pos(center.x,center.y),anchor("center"),
-                z(0),"building","guardpost"]);
+                area(),z(0),"building","guardpost","worldEntrance"]);
             break;
     }
     if(building){
         building.tileNode = T;
-        building.add([pos(0,0),text(label,{size:28/scaleVal,align:"center"}),anchor("center"),z(1)]);
+        building.locationLabel = building.add([pos(0,0),text(plainText(label),{size:28/scaleVal,align:"center"}),anchor("center"),z(1)]);
         objects.push(building);
         depthObjects.push({obj:building,y:center.y+(building.height || 0)*scaleVal/2});
     }
@@ -275,7 +359,7 @@ export function generateAndDisplayTile(x,y,grid){
         objects.push(cactus);
         depthObjects.push({obj:cactus,y:P[1]+(cactus.height || 0)*0.15});
     }
-    grid.visible[key] = {tile:T,objects:objects,depthObjects:depthObjects,ground:ground,
+    grid.visible[key] = {tile:T,objects:objects,depthObjects:depthObjects,ground:ground,building:building,label:label,
         dug:null,piped:null,well:null,damaged:null,markers:[],gridLines:[],showGrid:false};
     return T;
 }
@@ -286,6 +370,10 @@ DesertGrid.prototype.generateAndDisplayTile = function(x,y){
 // Reflect changes to persistent tile data without regenerating the tile or its buildings.
 DesertGrid.prototype.refreshTile = function(record){
     var T = record.tile;
+    if(T.tileType === "town" && record.crisis !== T.waterCrisis){
+        record.crisis = T.waterCrisis;
+        record.building.locationLabel.text = plainText(record.label+(T.waterCrisis?" | WATER NEEDED":""));
+    }
     if(record.showGrid !== this.showGrid){
         for(var i=0;i<record.gridLines.length;i++) destroy(record.gridLines[i]);
         record.gridLines = [];
@@ -355,22 +443,48 @@ DesertGrid.prototype.destroy = function(){
 function updateRaidSprites(world,sprites,camera){
     var active=Object.create(null);
     for(var i=0;i<world.raids.length;i++){
-        var R=world.raids[i], key=R.id;
-        var A=tileToWorld(R.guard.x,R.guard.y), B=tileToWorld(R.target.x,R.target.y);
-        var t=Math.max(0,Math.min(1,(world.elapsed-R.start)/Math.max(0.001,R.attackAt-R.start)));
-        var striking=world.elapsed>=R.attackAt;
-        var x=A.x+(B.x-A.x)*t, y=A.y+(B.y-A.y)*t;
-        if(striking){x+=Math.sin(world.elapsed*24)*9;y-=24;}
-        if(Math.abs(x-camera.x)>width()/2+100 || Math.abs(y-camera.y)>height()/2+100) continue;
-        active[key]=true;
-        if(!sprites[key]){
-            sprites[key]=add([sprite("guard"),scale(0.19),pos(x,y),anchor("center"),z(600),"raidGuard"]);
-            sprites[key].raidLabel=sprites[key].add([text("RAID",{size:90}),pos(0,-200),anchor("center"),color(rgb(255,70,60))]);
+        var R=world.raids[i], C=tileToWorld(R.target.x,R.target.y), markerKey=R.id+":pipe";
+        // The target stays marked even while the patrol is elsewhere.
+        if(Math.abs(C.x-camera.x)<=width()/2+100 && Math.abs(C.y-camera.y)<=height()/2+100){
+            active[markerKey]=true;
+            if(!sprites[markerKey]) sprites[markerKey]=add([text("",{size:20}),pos(C.x,C.y+86),
+                anchor("center"),color(rgb(195,42,32)),z(800),"raidTarget"]);
+            sprites[markerKey].text=R.phase==="combat"?"UNDER ATTACK | F / RT":R.phase==="warning"?
+                "DEFEND | F / RT | "+Math.max(0,Math.ceil(R.phaseUntil-world.elapsed))+"s":"THREATENED PIPE | F / RT";
         }
-        sprites[key].raidLabel.text=striking?"ATTACK!":"RAID";
-        sprites[key].pos=vec2(x,y);
-        sprites[key].z=worldDepth(y,camera)+1;
-        sprites[key].flipX=B.x<A.x;
+        for(var j=0;j<R.strength;j++){
+            if(R.phase==="combat" && R.enemies[j].hp<=0) continue;
+            var key=R.id+":"+j, x=R.x+(j-(R.strength-1)/2)*46, y=R.y-28+(j%2)*22;
+            if(R.phase==="warning") x+=Math.sin(world.elapsed*8+j)*5;
+            if(Math.abs(x-camera.x)>width()/2+100 || Math.abs(y-camera.y)>height()/2+100) continue;
+            active[key]=true;
+            if(!sprites[key]) sprites[key]=add([sprite("guard"),scale(0.19),pos(x,y),anchor("center"),z(600),"raidGuard"]);
+            sprites[key].pos=vec2(x,y);
+            sprites[key].z=worldDepth(y,camera)+1;
+            sprites[key].flipX=R.direction<0;
+        }
     }
     for(var key in sprites) if(!active[key]){destroy(sprites[key]);delete sprites[key];}
+}
+
+// Guard posts have their own interaction screen and share the same world clock.
+function makeGuardTower(){
+  scene("guardpost",({playerData,gameData})=>{
+    const G = gameData.activeLocation;
+    setBackground(rgb(115,105,92));
+    gameData.startScene();
+    startSceneAudio(null,gameData);
+    const hud = new HUD(playerData,gameData);
+    hud.add();
+    add([sprite("guard"),pos(width()/2,330),scale(0.35),anchor("center"),z(4)]);
+    add([rect(900,330,{radius:12}),pos(width()/2,700),anchor("center"),color(rgb(35,39,46)),fixed(),z(1000)]);
+    add([text("Guard Tower ("+G.x+", "+G.y+")",{size:40}),pos(width()/2,570),anchor("center"),fixed(),z(1001)]);
+    add([text("B / South  Pay informant ($25, -30 suspicion)\nQ / West  Steal supplies (+12 night / +20 day)\nEsc / East  Return to desert",{size:26}),
+      pos(width()/2,635),anchor("top"),fixed(),z(1001)]);
+    const status = add([text("Actions reset each day.",{size:23}),pos(width()/2,805),anchor("center"),fixed(),z(1001)]);
+    onButtonPress("informant",()=>{status.text=gameData.bribe(playerData)?gameData.message:"Need $25, suspicion, and an unused informant today.";});
+    onButtonPress("steal",()=>{status.text=gameData.stealSupplies(playerData)?gameData.message:"Supplies already taken today.";});
+    onButtonPress("back",()=>go("desert",{playerData,gameData}));
+    onUpdate(()=>hud.update());
+  });
 }

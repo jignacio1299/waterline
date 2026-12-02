@@ -6,6 +6,9 @@ var TileNode = function(x,y){
     this.buildList = [];
     this.pipeNetwork = null;
     this.pipeSource = null;
+    this.pipeDamaged = false;
+    this.defense = null;
+    this.lastDefense = null;
     this.searchId = 0;
     this.searchGroup = 0;
     this.tileType = "default";
@@ -13,8 +16,12 @@ var TileNode = function(x,y){
     TileNode.tileArr[x+","+y] = this;
 };
 
-TileNode.tileArr = {};
-TileNode.baseTile = new TileNode(0,0);
+TileNode.resetMap = function(){
+    TileNode.tileArr = {};
+    TileNode.baseTile = new TileNode(0,0);
+    TileNode.searchId = 0;
+};
+TileNode.resetMap();
 TileNode.prototype.nextX = function(){ //generates on demand if tile does not exist, else O(1) array lookup
     return TileNode.getTile(this.x+1,this.y);
 };
@@ -52,17 +59,55 @@ TileNode.generateTile = function(x,y){
 TileNode.prototype.dig = function(playerData){
     if(this.dug) return null;
     this.dug = true;
-    var resources = ["rope","battery","wires","scrap","nails","plastic","well"];
+    var resources = ["rope","battery","wires","scrap","nails","plastic","gunpowder","well"];
     var resource = resources[Math.floor(Math.random()*resources.length)];
     if(resource === "well"){
-        if(this.buildList.indexOf("well") === -1) this.buildList.push("well");
-        this.updatePipeSource();
+        this.createWell();
     }else if(playerData){
         playerData.inv[resource] = (playerData.inv[resource] || 0)+1;
     }
     if(TileNode.world) TileNode.world.observeDig(this);
     return resource;
 };
+
+// A well is a structure on a tile. Discovering one updates its existing pipe network.
+TileNode.prototype.createWell = function(){
+    if(this.buildList.indexOf("well") === -1) this.buildList.push("well");
+    this.initWell();
+    this.updatePipeSource();
+};
+
+TileNode.prototype.initWell = function(){
+    if(typeof this.wellStock === "number") return;
+    this.wellCapacity = 30;
+    this.wellYield = 1;
+    this.wellPumpRate = 3;
+    this.wellStock = 3;
+};
+
+TileNode.prototype.refillWell = function(){
+    this.wellStock = Math.min(this.wellCapacity,this.wellStock+this.wellYield);
+};
+
+TileNode.prototype.availableWater = function(){
+    return Math.min(this.wellStock,this.wellPumpRate);
+};
+
+TileNode.prototype.withdrawWater = function(amount){
+    var liters = Math.min(this.wellStock,Math.max(0,Math.floor(amount)));
+    this.wellStock -= liters;
+    return liters;
+};
+
+TileNode.prototype.collectWater = function(playerData){
+    if(this.buildList.indexOf("well") === -1) return 0;
+    this.initWell();
+    if(TileNode.world) TileNode.world.registerWell(this);
+    var liters = this.withdrawWater(3);
+    playerData.inv.water += liters;
+    return liters;
+};
+
 TileNode.prototype.OnInteract=function(){
   //do nothing for now, but this will be a function that is called when the player interacts with the tile, and it will be overridden by the different tile types, like desert, town, camp, arena, etc.
 }
@@ -151,7 +196,7 @@ Object.defineProperty(TileNode.prototype,"sourceLinked",{
 });
 
 TileNode.prototype.placepipe = function(){
-    if(this.pipeNetwork) return;
+    if(this.pipeNetwork) return false;
     this.pipeNetwork = new TileNode.PipeNetwork();
     this.pipeNetwork.addSource(this);
     // Generate all four adjacent tiles on placement.
@@ -162,20 +207,26 @@ TileNode.prototype.placepipe = function(){
             this.pipeNetwork = this.pipeNetwork.merge(N.pipeNetwork);
     }
     this.pipeDamaged = false;
+    this.defense = null;
+    this.lastDefense = null;
     if(TileNode.world) TileNode.world.registerPipe(this);
+    return true;
 };
 
 // Called if a well is discovered after the pipe has already been placed.
 TileNode.prototype.updatePipeSource = function(){
+    if(TileNode.world && this.buildList.indexOf("well") !== -1) TileNode.world.registerWell(this);
     if(this.pipeNetwork) this.pipeNetwork.root().addSource(this);
 };
 
-TileNode.searchId = 0;
-//S;oghtly modified BFS
+// Use breadth-first search to find separate regions after a pipe breaks.
 TileNode.prototype.breakPipe = function(){
     if(!this.pipeNetwork) return;
     this.pipeNetwork.root().removeSource(this);
     this.pipeNetwork = null;
+    // Defenses belong to this pipe segment. A replacement starts empty.
+    this.pipeDamaged = true;
+    this.defense = null;
     if(TileNode.world) TileNode.world.unregisterPipe(this);
     // Every piped tile already has all four adjacent tiles generated.
     var neighbors = [this.nextX(), this.prevX(), this.nextY(), this.prevY()];
@@ -237,6 +288,18 @@ TileNode.prototype.breakPipe = function(){
 var TownTile=function(x,y){
 TileNode.call(this,x,y);
 this.tileType="town";
+this.waterCapacity = 50;
+this.waterStock = 50;
+this.waterReceived = 0;
+this.waterConsumed = 0;
+this.waterUnmet = 0;
+this.waterLocalSupply = 0;
+this.pipedWater = 0;
+this.lastPipeTick = -1;
+this.lastPipeInflow = 0;
+this.waterCrisis = false;
+this.createdDay = TileNode.world ? TileNode.world.day : 1;
+if(TileNode.world) TileNode.world.registerTown(this);
 
 //also has a counter for number of wells connected, has to do with flow rate later, but for now, it is mainly a shortcut so we do not have to traverse
 // wellCount is derived from the connected pipe network below.
@@ -252,6 +315,8 @@ this.tileType="town";
  var GuardTile=function(x,y){
    TileNode.call(this,x,y);
    this.tileType="guardpost";
+   this.lastTheftDay = 0;
+   this.lastBribeDay = 0;
    this.OnInteract=function(){
     //bribery shit and saboge stuff
    }
@@ -260,6 +325,34 @@ this.tileType="town";
 TownTile.prototype = Object.create(TileNode.prototype);
 CampTile.prototype = Object.create(TileNode.prototype);
 GuardTile.prototype = Object.create(TileNode.prototype);
+
+TownTile.prototype.waterNeed = function(){
+    return Math.max(0,this.waterCapacity-this.waterStock);
+};
+
+TownTile.prototype.receiveWater = function(amount){
+    var liters = Math.min(this.waterNeed(),Math.max(0,Math.floor(amount)));
+    this.waterStock += liters;
+    this.waterReceived += liters;
+    return liters;
+};
+
+// Record the amount that reached the reservoir during this pump cycle.
+TownTile.prototype.receivePipedWater = function(amount,tick){
+    var liters = this.receiveWater(amount);
+    this.pipedWater += liters;
+    this.lastPipeTick = tick;
+    this.lastPipeInflow = liters;
+    return liters;
+};
+
+TownTile.prototype.consumeWater = function(amount){
+    var liters = Math.min(this.waterStock,amount);
+    this.waterStock -= liters;
+    this.waterConsumed += liters;
+    this.waterUnmet += amount-liters;
+};
+
 Object.defineProperty(TownTile.prototype,"wellCount",{
     get:function(){
         return this.pipeNetwork ? this.pipeNetwork.root().wellCount : 0;
