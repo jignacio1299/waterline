@@ -48,9 +48,9 @@ TileNode.generateTile = function(x,y){
     if(existing) return existing; // Never replace a previously generated tile.
     var r = Math.random();
 
-    return r < 0.70 ? new TileNode(x,y) :
-          r < 0.90 ? new GuardTile(x,y) :
-          r < 0.95 ? new CampTile(x,y) :
+    return r < 0.92 ? new TileNode(x,y) :
+          r < 0.96 ? new GuardTile(x,y) :
+          r < 0.98 ? new CampTile(x,y) :
           new TownTile(x,y);
 };
 //instance methods--attached to the prototype
@@ -330,16 +330,21 @@ TownTile.prototype.waterNeed = function(){
     return Math.max(0,this.waterCapacity-this.waterStock);
 };
 
-TownTile.prototype.receiveWater = function(amount){
+TownTile.prototype.receiveWater = function(amount, playerData){
     var liters = Math.min(this.waterNeed(),Math.max(0,Math.floor(amount)));
     this.waterStock += liters;
     this.waterReceived += liters;
+  
+  if(amount > 0) {
+    // Give the player that amount of money
+    playerData.money += amount;
+  }
     return liters;
 };
 
 // Record the amount that reached the reservoir during this pump cycle.
-TownTile.prototype.receivePipedWater = function(amount,tick){
-    var liters = this.receiveWater(amount);
+TownTile.prototype.receivePipedWater = function(amount,tick, playerData){
+    var liters = this.receiveWater(amount, playerData);
     this.pipedWater += liters;
     this.lastPipeTick = tick;
     this.lastPipeInflow = liters;

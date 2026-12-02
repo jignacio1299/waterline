@@ -53,12 +53,20 @@ export function make() {
     ]);
     
     const craftingTable = add([
-      rect(400, 500, { radius: 16 }),
-      color(rgb(69, 49, 25)),
+      // rect(400, 500, { radius: 16 }),
+      // color(rgb(69, 49, 25)),
+      sprite("workbench"),
+      scale(0.4),
       area(),
-      pos(100, 600)
+      body({isStatic: true}),
+      pos(300, 700),
+      anchor("center")
     ]);
-    craftingTable.add([text("Workbench", {size: 32}), pos(200, 42), anchor("center"), color(WHITE)]);
+    craftingTable.add([
+      text("Workbench", {size: 64}), 
+      pos(0, 42), 
+      anchor("center"), 
+      color(WHITE)]);
     
     craftingTable.onCollide("player", () => {
       playerData.showInventory(false);

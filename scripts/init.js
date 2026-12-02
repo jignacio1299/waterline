@@ -7,19 +7,15 @@ export function init() {
     buttons: {
       moveUp: {
         keyboard: ["up", "w"],
-        gamepad: ["dpad-up"],
       },
       moveDown: {
         keyboard: ["down", "s"],
-        gamepad: ["dpad-down"],
       },
       moveLeft: {
         keyboard: ["left", "a"],
-        gamepad: ["dpad-left"],
       },
       moveRight: {
         keyboard: ["right", "d"],
-        gamepad: ["dpad-right"],
       },
       inventory: { keyboard: ["e", "i"], gamepad: ["start"] },
       dig: { keyboard: ["q"], gamepad: ["west"] },
@@ -44,15 +40,15 @@ export function init() {
     },
     
     // Canvas
-    focus: true,
-    font: "WaterlineComic",
+    focus: false,
+    // font: "WaterlineComic",
     width: 1500, height: 1200,
     stretch: true,
     letterbox: true
     
   });
 
-  loadComicFont(game);
+  // loadComicFont(game);
   loadSprites();
   initSound(game);
   

@@ -30,7 +30,7 @@ function startRun(){
     var gameData = new GameData(() => {
         // Let the current input/update finish before scheduling the final scene.
         queueMicrotask(() => go("gameOver", {gameData}));
-    }, lessons.length);
+    }, lessons.length, playerData);
     TileNode.resetMap();
     // The desert seeds its authored towns and camp before looking up terrain.
     TileNode.world = gameData;

@@ -78,5 +78,5 @@ export class TurretC extends TurretA {
   static kind = "turretC";
   static label = "Turret C";
   static recipe = { scrap: 3, battery: 1, wires: 1, nails: 5 };
-  static profile = { range: 340, cooldown: 0.5, shots: 1, damage: 25, durability: 50, color: [135, 42, 42] };
+  static profile = { range: 340, cooldown: 0.25, shots: 1, damage: 25, durability: 50, color: [135, 42, 42] };
 }

@@ -13,7 +13,7 @@ const TIME_EPSILON = 1e-9;
 const TUTORIAL_DAWN_PAUSE = 0.01;
 
 // Persistent world state: clock, suspicion, active pipes, and guard raids.
-var GameData = function(onGameOver, tutorialDays = 0) {
+var GameData = function(onGameOver, tutorialDays = 0, playerData) {
     DayNightCycle.call(this, 10, 90); // Preserve the uploaded repository's test clock.
     this.world = this;
     this.dayNightCycle = this;
@@ -58,6 +58,9 @@ var GameData = function(onGameOver, tutorialDays = 0) {
     this.defenseId = 0;
     this.recoveryDays = 5;
     this.message = "Find scrap, build pipes, and visit a town after dark.";
+  
+    this.playerData = playerData;
+
 };
 GameData.prototype = Object.create(DayNightCycle.prototype);
 
@@ -582,7 +585,7 @@ GameData.prototype.supplyNetwork = function(R) {
         T = towns[(i + this.waterTick) % towns.length];
         var deficit = T.waterNeed();
         var liters = remainingNeed ? Math.floor(remaining * deficit / remainingNeed) : 0;
-        var received = T.receivePipedWater(liters, this.waterTick);
+        var received = T.receivePipedWater(liters, this.waterTick, this.playerData);
         this.checkWaterRecovery(T);
         remaining -= received;
         remainingNeed -= deficit;
@@ -620,7 +623,7 @@ GameData.prototype.updateWater = function() {
 GameData.prototype.deliverWater = function(T, P) {
     if (!T || T.tileType !== "town")
         return 0;
-    var liters = T.receiveWater(Math.min(3, P.inv.water));
+    var liters = T.receiveWater(Math.min(3, P.inv.water), P);
     P.inv.water -= liters;
     this.checkWaterRecovery(T);
     return liters;
