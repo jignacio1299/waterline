@@ -23,7 +23,10 @@ var TileNode = function(x,y){
     this.y = y;
     this.dug = false;
     this.buildList = [];
-    this.sourceLinked = false;
+    this.pipeNetwork = null;
+    this.pipeSource = null;
+    this.searchId = 0;
+    this.searchGroup = 0;
     this.tileType = "default";
 //gpt credit where it is due, objects can be accessed like dictionaries
     TileNode.tileArr[x+","+y] = this;
@@ -48,11 +51,13 @@ TileNode.prototype.prevY = function(){
 };
 TileNode.getTile = function(x,y){
   //if null, generate
-    return TileNode.tileArr[x+","+y] ??
+    return TileNode.tileArr[x+","+y] ||
            TileNode.generateTile(x,y);
 };
 
 TileNode.generateTile = function(x,y){
+    var existing = TileNode.tileArr[[x,y]];
+    if(existing) return existing; // Never replace a previously generated tile.
     var r = Math.random();
 
     return r < 0.70 ? new TileNode(x,y) :
@@ -76,51 +81,173 @@ resource[resourcevalue]; //add the resource to the player's inventory, but this 
 //if the reasource happens to be a well, then it can be pushed in buildList with code "well"
 
 if(resourcevalue===6){
-  this.buildList.push("well"); // Update the list of constructions on the tile; player-made objects
+  if(this.buildList.indexOf("well") === -1) this.buildList.push("well");
+  this.updatePipeSource(); // Update the pipe network if a well is found after placement.
 }
 }
 TileNode.prototype.OnInteract=function(){
   //do nothing for now, but this will be a function that is called when the player interacts with the tile, and it will be overridden by the different tile types, like desert, town, camp, arena, etc.
 }
 
-TileNode.prototype.placepipe=function(){
+TileNode.PipeNetwork = function(){
+    this.parent = this;
+    this.rank = 0;
+    this.head = null;
+    this.tail = null;
+    this.wellCount = 0;
+    this.sourceCache = null;
+};
+//holds the root of the pipe network
+TileNode.PipeNetwork.prototype.root = function(){
+    var N = this;
+    while(N.parent !== N){
+        N.parent = N.parent.parent;
+        N = N.parent;
+    }
+    return N;
+};
 
- //place a pipe on the tile, and mark it as piped, and also mark the next tile in the x direction as piped, and also mark the next tile in the y direction as piped, and also mark the previous tile in the x direction as piped, and also mark the previous tile in the y direction as piped, so that the player can easily connect pipes to other tiles
+// Only notable tiles are included in this doubly linked list.
+TileNode.PipeNetwork.prototype.addSource = function(T){
+    var well = T.buildList.indexOf("well") !== -1;
+    if(T.pipeSource){
+        if(well && !T.pipeSource.well){
+            T.pipeSource.well = true;
+            this.wellCount++;
+        }
+        return;
+    }
+    if(T.tileType !== "town" && !well) return;
+    var S = {tile:T, well:well, prev:this.tail, next:null};
+    if(this.tail) this.tail.next = S;
+    else this.head = S;
+    this.tail = S;
+    T.pipeSource = S;
+    if(well) this.wellCount++;
+    this.sourceCache = null;
+};
 
-//sourceLinked otherwise is a pointer to the nearest tile that it paths to, (as a town or a well only when liked to either otherwise we would be going into depth hell, but it is a pointer)
-//look for adjacent tiles that are piped, and if there is one, then link to it, otherwise, link to the nearest tile that is piped, and if there is none, then link to the base tile, and if those pipes link to a town or well, create a list of hits where they join to which is what sourceLinked becomes
-//this.sourceLinked will be a pointer to the nearest tile that it paths to, (as a town or a well only when liked to either otherwise we would be going into depth hell, but it is a pointer, or if there is more then one town it can link to, a list of pointers)
-//search for adjacent tiles that are piped, and if there is one, then link to it, otherwise, link to the nearest tile that is piped, and if there is none, then link to the base tile, and if those pipes link to a town or well, create a list of hits where they join to which is what sourceLinked becomes
-var sourceList=[];
-if(this.nextX().sourceLinked!=false){
-   sourceList.push(this.nextX().sourceLinked);
-}
- if(this.nextY().sourceLinked!=false){
-  sourceList.push(this.nextY().sourceLinked);
-}
- if(this.prevX().sourceLinked!=false){
-  sourceList.push(this.prevX().sourceLinked);
-}
- if(this.prevY().sourceLinked!=false){
-  sourceList.push(this.prevY().sourceLinked);
-}
- if(sourceList.length===0){
-  this.sourceLinked=this;
- }
- for(let i=0; i<sourceList.length; i++){
-  if(sourceList[i].tileType==="town" || sourceList[i].tileType==="well"){
-    //cuts out in between pipes and maps directly to desination...NOte if a pipe is sabatoged, we may need to alter this code 
-    this.sourceLinked+=[sourceList[i]];
-  }
-}
-this.sourceLinked=sourceList;
-   //placeholder, replace with actual logic
+TileNode.PipeNetwork.prototype.removeSource = function(T){
+    var S = T.pipeSource;
+    if(!S) return;
+    if(S.prev) S.prev.next = S.next;
+    else this.head = S.next;
+    if(S.next) S.next.prev = S.prev;
+    else this.tail = S.prev;
+    if(S.well) this.wellCount--;
+    T.pipeSource = null;
+    this.sourceCache = null;
+};
 
-//handle the case where there are multiple adjacent tiles that are piped, and link to the nearest one, and if there is more then one town it can link to, a list of pointers
-}
-TileNode.prototype.breakPipe=function(){
-  ///when a pipe is broken, check eveverything on both ends of the pipe, and, using the searching tech, cut off flow,
-}
+// Merge disjoint notable-tile lists by splicing pointers, not copying arrays.
+TileNode.PipeNetwork.prototype.merge = function(other){
+    var A = this.root(), B = other.root(), tmp;
+    if(A === B) return A;
+    if(A.rank < B.rank){ tmp = A; A = B; B = tmp; }
+    if(A.rank === B.rank) A.rank++;
+    B.parent = A;
+    if(B.head){
+        if(A.tail){ A.tail.next = B.head; B.head.prev = A.tail; }
+        else A.head = B.head;
+        A.tail = B.tail;
+        A.sourceCache = null;
+    }
+    A.wellCount += B.wellCount;
+    B.head = B.tail = B.sourceCache = null;
+    return A;
+};
+
+TileNode.PipeNetwork.prototype.getSources = function(){
+    if(this.sourceCache !== null) return this.sourceCache;
+    var arr = [];
+    for(var S = this.head; S; S = S.next) arr.push(S.tile);
+    this.sourceCache = arr;
+    return arr;
+};
+//since sourcelinked is constantly updated, we need to not only attach it to the prototype, but in order to use it motmally we use getters and setters
+//in this case get: function(){} is the function required that returns the updated value, by doing it this way you can access sourcelinked directly
+Object.defineProperty(TileNode.prototype,"sourceLinked",{
+    get:function(){
+        return this.pipeNetwork ? this.pipeNetwork.root().getSources() : false;
+    }
+});
+
+TileNode.prototype.placepipe = function(){
+    if(this.pipeNetwork) return;
+    this.pipeNetwork = new TileNode.PipeNetwork();
+    this.pipeNetwork.addSource(this);
+    // Generate all four adjacent tiles on placement.
+    var neighbors = [this.nextX(), this.prevX(), this.nextY(), this.prevY()];
+    for(var i=0; i<4; i++){
+        var N = neighbors[i];
+        if(N && N.pipeNetwork)
+            this.pipeNetwork = this.pipeNetwork.merge(N.pipeNetwork);
+    }
+};
+
+// Called if a well is discovered after the pipe has already been placed.
+TileNode.prototype.updatePipeSource = function(){
+    if(this.pipeNetwork) this.pipeNetwork.root().addSource(this);
+};
+
+TileNode.searchId = 0;
+//S;oghtly modified BFS
+TileNode.prototype.breakPipe = function(){
+    if(!this.pipeNetwork) return;
+    this.pipeNetwork.root().removeSource(this);
+    this.pipeNetwork = null;
+    // Every piped tile already has all four adjacent tiles generated.
+    var neighbors = [this.nextX(), this.prevX(), this.nextY(), this.prevY()];
+    var queue = [], parent = [];
+    var id = ++TileNode.searchId;
+    var i, j, N, T, A, B;
+    // Start one search at each surviving neighbor.
+    for(i=0; i<4; i++){
+        N = neighbors[i];
+        if(!N || !N.pipeNetwork) continue;
+        N.searchId = id;
+        N.searchGroup = queue.length;
+        parent.push(queue.length);
+        queue.push(N);
+    }
+    var groups = queue.length;
+    if(groups <= 1) return; // Removing an endpoint cannot split the network.
+    var findGroup=function (g){
+        while(parent[g] !== g) g = parent[g];
+        return g;
+    }
+    // Interleave the searches and merge groups whenever they meet.
+    for(i=0; i<queue.length; i++){
+        T = queue[i];
+        neighbors = [T.nextX(), T.prevX(), T.nextY(), T.prevY()];
+        for(j=0; j<4; j++){
+            N = neighbors[j];
+            if(!N || !N.pipeNetwork) continue;
+            if(N.searchId !== id){
+                N.searchId = id;
+                N.searchGroup = T.searchGroup;
+                queue.push(N);
+            }else{
+                A = findGroup(T.searchGroup);
+                B = findGroup(N.searchGroup);
+                if(A === B) continue;
+                parent[B] = A;
+                if(--groups === 1) return; // All neighbors still connected.
+            }
+        }
+    }
+    // A genuine split: each visited pipe belongs to exactly one new graph.
+    var networks = [];
+    for(i=0; i<queue.length; i++){
+        T = queue[i];
+        A = findGroup(T.searchGroup);
+        if(!networks[A]) networks[A] = new TileNode.PipeNetwork();
+        T.pipeNetwork = networks[A];
+        T.pipeSource = null;
+        networks[A].addSource(T);
+    }
+};
+
  //tilenode now has a static attached basetile value from which all other tiles are found
 //have different tile types, like desert, town, camp, arena, etc. and have them be generated randomly around the player as they move around the map, the main difference will be an Oninteract prototype function which is blank except for if pipes need repairs or easy sleep in the base case, not with special tiles
 
@@ -137,7 +264,7 @@ TileNode.call(this,x,y);
 this.tileType="town";
 
 //also has a counter for number of wells connected, has to do with flow rate later, but for now, it is mainly a shortcut so we do not have to traverse
-this.wellCount=0;
+// wellCount is derived from the connected pipe network below.
 
 
  }
@@ -157,7 +284,14 @@ this.wellCount=0;
  }
 
 
-TownTile.prototype=Object.create(TileNode); //inherit from TileNode, basically the prototype stuff I was talking about earlier
+TownTile.prototype = Object.create(TileNode.prototype);
+CampTile.prototype = Object.create(TileNode.prototype);
+GuardTile.prototype = Object.create(TileNode.prototype);
+Object.defineProperty(TownTile.prototype,"wellCount",{
+    get:function(){
+        return this.pipeNetwork ? this.pipeNetwork.root().wellCount : 0;
+    }
+});
 TownTile.prototype.OnInteract=function(){
   TileNode.prototype.OnInteract.call(this); //call the base class OnInteract function
 
@@ -168,15 +302,6 @@ TownTile.prototype.OnInteract=function(){
   }
   else{
     //town does not have water, do not allow interaction
-  }
-}
-TownTile.prototype.placepipe=function(){
-  //do town stuff for placing pipes, like checking if the pipe is connected to a well or not, and if it is, then increase the wellCount, and if it is not, then decrease the wellCount, and if the wellCount is 0, then the town is out of water, and if the wellCount is greater than 0, then the town has water
-  TileNode.prototype.placepipe.call(this); //call the base class placepipe function
-  if(this.sourceLinked!=false){
-    if(this.sourceLinked.tileType==="well"){
-      this.wellCount++;
-    }
   }
 }
   //If we assume we know a tile, T, and we need to interact with it, T.OnInteract()
