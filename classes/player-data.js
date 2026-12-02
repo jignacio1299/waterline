@@ -65,7 +65,6 @@ export class PlayerData {
   
   showInventory() {
     const existingInventory = get("inventory")[0];
-    console.log("S")
     
     if(existingInventory && existingInventory.exists()) {
       this.hideInventory();

@@ -1,10 +1,10 @@
 import { HUD } from "../classes/hud.js";
 export function make() {
-  scene("desert", (playerData) => {
+  scene("desert", ({playerData, gameData}) => {
     
     setBackground(rgb(198, 178, 128));
     
-    const player = makePlayer(playerData);
+    const player = makePlayer(playerData, gameData);
     
     const sceneName = add([
       color(BLACK),
@@ -112,7 +112,7 @@ export function make() {
   
 }
 
-function makePlayer(playerData) {
+function makePlayer(playerData, gameData) {
   const player = playerData.makePlayer(vec2(0.13));
   
   player.scale = vec2(0.13);

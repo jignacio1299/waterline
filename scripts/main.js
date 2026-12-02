@@ -15,7 +15,7 @@ nn.on('load', () => {
   let gameData = new GameData();
 
   
-  // makeGrid(); // Debug grid with coordinates
+  makeGrid(); // Debug grid with coordinates
   //Tmap holds the tile array, gives the map sprite, etc.
   //It may be easier to have tiles be independednt nodes in a linked list so that positioning is easy and player focused, plus generating new tiles are easy
 var TileNode = function(x,y){
@@ -208,7 +208,7 @@ TownTile.prototype.placepipe=function(){
   
   
   playerData.spawnPos = vec2(width() / 2, height() / 2);
-  // go("desert", {playerData, gameData});
+  go("desert", {playerData, gameData});
   
   // Uncomment to load Town 1 scene on startup
   // playerData.spawnPosX = width() / 2;
@@ -224,13 +224,13 @@ TownTile.prototype.placepipe=function(){
   // go("arena", {playerData, gameData});
   
   // Uncomment to load testGrid scene on startup
-  go("testGrid", {playerData, gameData});
+  // go("testGrid", {playerData, gameData});
   
   // const windSnd = play("wind");
   // const walkSnd = play("walk");
 }  
 );
-/*
+
 function makeGrid() {
   for(let x = 100; x < width(); x += 100) {
     add([
@@ -263,7 +263,7 @@ function makeGrid() {
   }
 }
 
-*/
+
 
 
 

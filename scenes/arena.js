@@ -4,11 +4,11 @@ import { TrapA, TrapB, TrapC } from "../classes/traps/trap.js"
 
 
 export function make() {
-  scene("arena", (playerData) => {
+  scene("arena", ({playerData, gameData}) => {
     
     setBackground(rgb(198, 178, 128));
     
-    const player = makePlayer(playerData);
+    const player = makePlayer(playerData, gameData);
     
     const sceneName = add([
       pos(0, 0),
@@ -40,7 +40,7 @@ export function make() {
   }) // End Scene
 }
 
-function makePlayer(playerData) {
+function makePlayer(playerData, gameData) {
   const player = playerData.makePlayer(vec2(0.17));
   
   const SPEED = 300;

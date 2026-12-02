@@ -1,9 +1,12 @@
+import { TurretA, TurretB, TurretC } from "../classes/turrets/turret.js";
+import { TrapA, TrapB, TrapC } from "../classes/traps/trap.js"
+
 export function make() {
-  scene("camp", (playerData) => {
+  scene("camp", ({playerData, gameData}) => {
     
     setBackground(rgb(198, 178, 128));
     
-    const player = makePlayer(playerData);
+    const player = makePlayer(playerData, gameData);
   
     
     const sceneName = add([
@@ -49,21 +52,21 @@ export function make() {
     
     craftingTable.onCollide("player", () => {
       playerData.showInventory();
-      showCraftingMenu();
+      showCraftingMenu(playerData);
     });
     craftingTable.onCollideEnd("player", () => {
       playerData.hideInventory();
       hideCraftingMenu();
     });
     
-    TurretA.craft();
+    // TurretA.craft(playerData);
     
     // playerData.showInventory();
     
   }) // END SCENE
 }
 
-function showCraftingMenu() {
+function showCraftingMenu(playerData) {
   const craftingMenu = add([
     rect(width() / 2 - 150, height() - 400, { radius: 50 }),
     pos(width() / 2 + 50, 200),
@@ -81,17 +84,25 @@ function showCraftingMenu() {
     pos(40, 25)
   ]);
   
-  const turretsLabel = craftingMenu.add([
-    text("Turrets", { size: 30 }),
-    pos(50, 90)
-  ]);
+  // const turretsLabel = craftingMenu.add([
+  //   text("Turrets", { size: 30 }),
+  //   pos(50, 90)
+  // ]);
   
   // y 175
   
-  for(let i = 0; i < 6; i++) {
-    craftingMenu.add(makeTurretContainer(vec2(50, 125 + 100 * i), i))
+  // Ugly thing that should be in a for loop but I'm too rushed to figure it out
+  // for(let i = 0; i < 6; i++) {
+  //   // craftingMenu.add(makeTurretContainer(vec2(50, 125 + 100 * i), i))
     
-  }
+  // }
+  // TURRET A
+  let turretABox = craftingMenu.add(makeCraftContainer(vec2(50, 125)));
+  turretABox.onClick(() => {
+    TurretA.craft(playerData);
+  })
+  
+  
 }
 
 function makeCraftContainer(newPos) {
@@ -100,6 +111,7 @@ function makeCraftContainer(newPos) {
     color(rgb(120, 120, 120)),
     outline(4, { color: BLACK }),
     pos(newPos),
+    area(),
   ];
   // Thumbnail
   // Recipe
@@ -107,13 +119,7 @@ function makeCraftContainer(newPos) {
   return newContainer;
 }
 
-function makeTurretContainer(pos, i) {
-  const turretsArr = ["turretA", "turretB", "turretC"];
-  const newContainer = makeCraftContainer(pos);
-  
-  return newContainer;
-  
-}
+
 
 function hideCraftingMenu() {
   const craftingMenu = get("crafting")[0];
@@ -125,7 +131,7 @@ function hideCraftingMenu() {
 }
 
 
-function makePlayer(playerData) {
+function makePlayer(playerData, gameData) {
   const player = playerData.makePlayer(vec2(0.17));
   
   const SPEED = 500;
