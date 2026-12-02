@@ -44,7 +44,7 @@ export class PlayerData {
       sprite("player"),
       pos(this.spawnPos),
       anchor("center"),
-      scale(0.3),
+      scale(newScale),
       area(),
       body(),
       z(10),
@@ -91,7 +91,7 @@ export class PlayerData {
     
     // ITEMS
     const itemsArr = ["rope", "battery", "scrap", "wires", "nails", "gunpowder"];
-    const scalesArr = [0.2, 0.15, 0.15, 0.08, 0.08, 0.04];
+    const scalesArr = [0.2, 0.15, 0.15, 0.12, 0.08, 0.1];
     const itemsLabel = invScreen.add([
       text("Items", { size: 30 }),
       pos(50, 90)

@@ -166,8 +166,8 @@ function makeBuilding(x, y, width = 200, height = 200, buildingColor = rgb(120, 
 }
 
 function makeItem(playerData) {
-  const itemsArr = ["rope", "battery", "scrap", "wires", "nails", "plastic"];
-  const scalesArr = [0.2, 0.1, 0.1, 0.2, 0.2, 0.2];
+  const itemsArr = ["rope", "battery", "scrap", "wires", "nails", "gunpowder"];
+  const scalesArr = [0.2, 0.1, 0.1, 0.2, 0.2, 0.07];
   
   let ind = randi(0, itemsArr.length);
   let item = itemsArr[ind];

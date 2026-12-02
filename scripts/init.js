@@ -61,8 +61,8 @@ function loadSprites() {
   loadSprite("rope", "assets/sprites/items/rope.png");
   loadSprite("battery", "assets/sprites/items/battery.png");
   loadSprite("scrap", "assets/sprites/items/scrap.png");
-  loadSprite("wires", "assets/sprites/items/wires.jpeg"); // TODO: PLACEHOLDER
-  loadSprite("nails", "assets/sprites/items/nails.jpg"); // TODO: PLACEHOLDER
+  loadSprite("wires", "assets/sprites/items/wires.png"); // TODO: PLACEHOLDER
+  loadSprite("nails", "assets/sprites/items/nails.png"); // TODO: PLACEHOLDER
   loadSprite("plastic", "assets/sprites/items/plastic.png"); // TODO: PLACEHOLDER
   loadSprite("gunpowder", "assets/sprites/items/gunpowder.png")
   
@@ -72,6 +72,7 @@ function loadSprites() {
   loadSprite("tent", "assets/sprites/environment/tent.png");
   loadSprite("town", "assets/sprites/environment/town.png");
   loadSprite("camp", "assets/sprites/environment/camp.png");
+  loadSprite("workbench", "assets/sprites/environment/workbench.png")
   
   loadSound("wind", "assets/sounds/wind_sfx.mp3");
   loadSound("walk", "assets/sounds/sand_walk_sfx.mp3");

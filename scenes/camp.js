@@ -44,9 +44,12 @@ export function make() {
     ]);
     
     const craftingTable = add([
-      rect(400, 500, { radius: 16 }),
-      color(rgb(69, 49, 25)),
+      // rect(400, 500, { radius: 16 }),
+      sprite("workbench"),
+      scale(0.4),
+      // color(rgb(69, 49, 25)),
       area(),
+      body({ isStatic: true }),
       pos(100, 600)
     ]);
     

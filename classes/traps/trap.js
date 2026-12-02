@@ -4,24 +4,24 @@ export class TrapA {
     
     TrapA.recipe = {
       "scrap": 3,
-      "battery": 1,
+      "gunpowder": 3,
       "wires": 1
     };
     
     // Check if player has mats
-    for(const [mat, count] of Object.entries(TurretA.recipe)) {
+    for(const [mat, count] of Object.entries(TrapA.recipe)) {
       if(playerData.inv[mat] < count) {
         console.log("Not enough materials:", mat)
         return;
       }
     }
     // Take mats away from playerData.inv
-    for(const [mat, count] of Object.entries(TurretA.recipe)) {
+    for(const [mat, count] of Object.entries(TrapA.recipe)) {
       playerData.inv[mat] -= count;
     }
     
     // Add turret to playerData
-    playerData.inv["turretA"]++;
+    playerData.inv["trapA"]++;
   }
   
   constructor(damageAmt = 100, explosionRadius = 120) {
@@ -65,6 +65,32 @@ export class TrapA {
 }
 
 export class TrapB extends TrapA {
+  
+  static craft(playerData) {
+    
+    TrapB.recipe = {
+      "scrap": 2,
+      "gunpowder": 4,
+      "wires": 1,
+      "battery": 1
+    };
+    
+    // Check if player has mats
+    for(const [mat, count] of Object.entries(TrapB.recipe)) {
+      if(playerData.inv[mat] < count) {
+        console.log("Not enough materials:", mat)
+        return;
+      }
+    }
+    // Take mats away from playerData.inv
+    for(const [mat, count] of Object.entries(TrapB.recipe)) {
+      playerData.inv[mat] -= count;
+    }
+    
+    // Add turret to playerData
+    playerData.inv["trapB"]++;
+  }
+  
   constructor() {
     super();
     this.damageAmt = 5;
