@@ -1,10 +1,13 @@
 import { startSceneAudio } from "../scripts/sound.js";
 
+
+let gamepads = navigator.getGamepads();
+let gp = Array.from(gamepads).find(gamepad => gamepad !== null);
+
 export function make(startRun) {
   scene("mainMenu", () => {
     drawYard();
     startSceneAudio(null);
-    drawPaper(610, 486, 520);
     add([
       text("Waterline", { size: 115 }), pos(750, 326), anchor("center"), color(rgb(54, 39, 29)), rotate(-2)
     ]);
@@ -33,11 +36,12 @@ export function make(startRun) {
     onButtonPress("confirm", () => open(selected));
     onButtonPress("nextLesson", () => open(0));
     select(0);
-
-    add([
-      text("C to play  /  arrows or D-pad to choose", { size: 23 }), pos(750, 705),
+    
+      add([
+      text("Keyboard: Arrow Keys or Click with Mouse \n                                  OR \n                      Controller: D-Pad", { size: 23 }), pos(750, 705),
       anchor("center"), color(rgb(76, 52, 39))
     ]);
+    
   });
 
   scene("menuControls", () => {
@@ -47,8 +51,8 @@ export function make(startRun) {
     add([text("Controls", { size: 63 }), pos(750, 329), anchor("center"), color(rgb(54, 39, 29)), rotate(-2)]);
     add([
       text("WASD, arrows, or left stick   Move\n" +
-        "C / L3   Continue the tutorial\nQ / West   Dig\n" +
-        "P / East   Lay or repair a pipe\nV / South   Collect or deliver water\n" +
+        "C / L3   Continue the tutorial\nQ / Y   Dig\n" +
+        "P / A   Lay or repair a pipe\nV / B   Collect or deliver water\n" +
         "R / LT   Town water report\nF / RT   Defend a pipe\nE / Start   Inventory\nU / R3   Mute", { size: 29, lineSpacing: 9 }),
       pos(476, 395), color(rgb(54, 39, 29))
     ]);
@@ -62,18 +66,13 @@ export function make(startRun) {
 function drawYard() {
   setBackground(rgb(213, 187, 130));
   add([rect(width(), 256), pos(0, 944), color(rgb(190, 147, 94))]);
-  add([sprite("cactus"), pos(222, 900), scale(0.59), anchor("bot"), rotate(-8)]);
-  add([sprite("cactus"), pos(340, 946), scale(0.32), anchor("bot"), rotate(9)]);
-  add([sprite("camp"), pos(1243, 946), scale(0.71), anchor("bot"), rotate(3)]);
+  add([sprite("cactus"), pos(222, 900), scale(0.59), anchor("bot")]);
+  add([sprite("cactus"), pos(340, 800), scale(0.32), anchor("bot")]);
+  add([sprite("cactus"), pos(1250, 900), scale(0.59), anchor("bot")]);
+  add([sprite("cactus"), pos(1132, 800), scale(0.32), anchor("bot")]);
+  
 }
 
-function drawPaper(w, h, y) {
-  add([rect(w, h), pos(758, y + 8), anchor("center"), color(rgb(163, 118, 72)), rotate(-1)]);
-  add([
-    rect(w, h), pos(750, y), anchor("center"), color(rgb(248, 226, 176)),
-    outline(3, { color: rgb(84, 59, 39) }), rotate(-1)
-  ]);
-}
 
 function menuButton(label, y, action, tag) {
   const button = add([

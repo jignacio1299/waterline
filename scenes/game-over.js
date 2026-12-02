@@ -24,7 +24,7 @@ export function make(startRun) {
       rect(385, 62, { radius: 8 }), pos(0, 108), anchor("center"),
       color(rgb(101, 125, 112)), area(), "restartRun"
     ]);
-    restartButton.add([text("Restart (Enter / South)", { size: 24 }), pos(0, 0), anchor("center"), color(WHITE)]);
+    restartButton.add([text("Restart (Enter / B)", { size: 24 }), pos(0, 0), anchor("center"), color(WHITE)]);
 
     let leaving = false;
     function restart() {
@@ -41,7 +41,7 @@ export function make(startRun) {
     onButtonPress("back", returnToMenu);
     restartButton.onClick(restart);
     const menuButton = panel.add([
-      text("Main menu (Esc / East)", { size: 22 }), pos(0, 155), anchor("center"), color(WHITE), area()
+      text("Main menu (Esc / A)", { size: 22 }), pos(0, 155), anchor("center"), color(WHITE), area()
     ]);
     menuButton.onClick(returnToMenu);
   });

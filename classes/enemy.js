@@ -1,3 +1,5 @@
+
+
 export class Enemy {
   static profile = { hp: 100, speed: 105, attack: 12 };
 
@@ -56,4 +58,5 @@ export class Enemy {
   takeDamage(damageAmt) {
     if(this.gameObj && this.gameObj.exists()) this.gameObj.takeDamage(damageAmt);
   }
+  
 }
