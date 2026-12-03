@@ -15,10 +15,7 @@ export class Bullet {
   constructor(target, x, y, damageAmt, newColor) {
     if(!target || !target.exists()) { return; }
     const direction = target.pos.sub(vec2(x, y));
-    if(direction.len() === 0) {
-      target.takeDamage(damageAmt);
-      return;
-    }
+    
     this.gameObj = add([
       circle(10),
       color(newColor),
