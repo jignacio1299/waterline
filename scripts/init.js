@@ -53,16 +53,6 @@ export function init() {
   
 }
 
-function loadComicFont(game) {
-  const comic = game.loadFont("WaterlineComic", "assets/fonts/comic-neue-latin-400-normal.woff2", { filter: "linear" });
-  const systemComic = new FontFace("WaterlineSystemComic", 'local("Comic Sans MS"), local("Comic Sans")');
-  // Prefer the user's Comic Sans while retaining the bundled face on other systems.
-  game.load(systemComic.load().then(face => {
-    document.fonts.add(face);
-    comic.onLoad(data => { data.fontface = face; });
-  }, () => {}));
-}
-
 function loadSprites() {
   // Characters
   loadSprite("player", "assets/sprites/characters/player_running_sprite.png", {
